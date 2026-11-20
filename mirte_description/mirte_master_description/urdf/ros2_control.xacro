@@ -136,7 +136,14 @@
 
 <gazebo>
     <plugin filename="libgazebo_ros2_control.so" name="gazebo_ros2_control">
-       <parameters>$(find mirte_base_control)/config/mirte_base_control.yaml</parameters>
+       <!-- In simulation the PID wheel controller is skipped, because the
+            planar_move plugin below resets the wheel velocities every step,
+            so the PID feedback is always zero and its integral term winds up.
+            This is probably no longer needed once the simulation uses gz-sim
+            with its MecanumDrive system (see the mirte_gazebo README).
+            Note that this comment ends up in robot_description, which
+            gazebo_ros2_control parses as YAML, so avoid colons followed by a space. -->
+       <parameters>$(find mirte_base_control)/config/mirte_base_control_no_pid.yaml</parameters>
        <xacro:if value="$(arg arm_enable)">
           <parameters>$(find mirte_master_arm_control)/config/mirte_master_arm_control.yaml</parameters>
        </xacro:if>
