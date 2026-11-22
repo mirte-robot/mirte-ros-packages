@@ -13,6 +13,10 @@
   <exec_depend>mirte_teleop</exec_depend>
   <exec_depend>mirte_control</exec_depend>
   <exec_depend>mirte_msgs</exec_depend>
+  <exec_depend>mirte_master_description</exec_depend>
+  <exec_depend>mirte_base_control</exec_depend>
+  <exec_depend>mirte_master_arm_control</exec_depend>
+  <exec_depend>xacro</exec_depend>
 
   <exec_depend>rosbridge_server</exec_depend>
   <exec_depend>topic_tools</exec_depend>

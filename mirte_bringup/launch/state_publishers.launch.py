@@ -31,9 +31,9 @@ def generate_launch_description():
             " ",
             PathJoinSubstitution(
                 [
-                    FindPackageShare("mirte_master_description"),
+                    FindPackageShare("mirte_bringup"),
                     "urdf",
-                    "mirte_master.xacro",
+                    "mirte_master_robot.xacro",
                 ]
             ),
         ]

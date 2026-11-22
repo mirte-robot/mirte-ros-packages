@@ -1,0 +1,86 @@
+<?xml version="1.0"?>
+<!--
+  ros2_control description of the MIRTE Master arm and gripper.
+
+  Usage
+    <xacro:include filename="$(find mirte_master_arm_control)/urdf/mirte_master_arm.ros2_control.xacro"/>
+    <xacro:mirte_master_arm_ros2_control prefix="" hardware="real"/>
+
+  Parameters
+    prefix    joint name prefix
+    hardware  'real'   -> mirte_master_arm_control/MirteMasterArmHWInterface
+              'gazebo' -> gazebo_ros2_control/GazeboSystem, plus the gripper
+                          linkage joints as mimic joints of gripper_joint
+
+  NOTE. This ends up in robot_description, which gazebo_ros2_control parses
+  as YAML. Do not use a colon followed by a space in comments that are inside
+  the macro.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:macro name="mirte_master_arm_ros2_control" params="prefix:='' hardware:='real'">
+
+    <xacro:macro name="mirte_master_arm_hardware">
+      <hardware>
+        <xacro:if value="${hardware == 'gazebo'}">
+          <plugin>gazebo_ros2_control/GazeboSystem</plugin>
+        </xacro:if>
+        <xacro:if value="${hardware == 'real'}">
+          <plugin>mirte_master_arm_control/MirteMasterArmHWInterface</plugin>
+        </xacro:if>
+      </hardware>
+    </xacro:macro>
+
+    <xacro:macro name="mirte_master_arm_joint" params="name initial:=''">
+      <joint name="${prefix}${name}">
+        <command_interface name="position"/>
+        <state_interface name="position">
+          <xacro:if value="${initial != ''}">
+            <param name="initial_value">${initial}</param>
+          </xacro:if>
+        </state_interface>
+        <state_interface name="velocity"/>
+      </joint>
+    </xacro:macro>
+
+    <xacro:macro name="mirte_master_gripper_mimic_joint" params="name multiplier">
+      <joint name="${prefix}${name}">
+        <param name="mimic">${prefix}gripper_joint</param>
+        <param name="multiplier">${multiplier}</param>
+        <command_interface name="position"/>
+        <state_interface name="position"/>
+        <state_interface name="velocity"/>
+      </joint>
+    </xacro:macro>
+
+    <!-- Initial pose. All joints start at zero, which is the arm pointing
+         straight up (the pose of the CAD model). This is the same pose the
+         real robot moves to at boot (home_out of each servo in the mirte_bringup
+         telemetrix config is joint angle zero). Positive pitch tips the arm
+         forward and down (axis +y in base_link). -->
+    <ros2_control name="ros2_arm_control" type="system">
+      <xacro:mirte_master_arm_hardware/>
+      <xacro:mirte_master_arm_joint name="shoulder_pan_joint" initial="0.0"/>
+      <xacro:mirte_master_arm_joint name="shoulder_lift_joint" initial="0.0"/>
+      <xacro:mirte_master_arm_joint name="elbow_joint" initial="0.0"/>
+      <xacro:mirte_master_arm_joint name="wrist_joint" initial="0.0"/>
+    </ros2_control>
+
+    <ros2_control name="ros2_gripper_control" type="system">
+      <xacro:mirte_master_arm_hardware/>
+      <xacro:mirte_master_arm_joint name="gripper_joint"/>
+
+      <!-- In simulation the gripper linkage of the generated model follows
+           gripper_joint. The multipliers are the linear mimic factors from
+           the joint config in mirte-master-frame (sw2robot/MM_Minimal.joints.yaml),
+           also present as mimic tags in mirte_master_description. -->
+      <xacro:if value="${hardware == 'gazebo'}">
+        <xacro:mirte_master_gripper_mimic_joint name="gripper_gear_follower_joint" multiplier="-1"/>
+        <xacro:mirte_master_gripper_mimic_joint name="gripper_rocker_r_joint" multiplier="1.55319"/>
+        <xacro:mirte_master_gripper_mimic_joint name="gripper_rocker_l_joint" multiplier="-1.5459"/>
+        <xacro:mirte_master_gripper_mimic_joint name="gripper_tip_r_joint" multiplier="0.182471"/>
+        <xacro:mirte_master_gripper_mimic_joint name="gripper_tip_l_joint" multiplier="0.153046"/>
+      </xacro:if>
+    </ros2_control>
+
+  </xacro:macro>
+</robot>

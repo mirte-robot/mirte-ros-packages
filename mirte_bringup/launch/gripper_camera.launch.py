@@ -40,6 +40,15 @@ def generate_launch_description():
             continue
         print(device, out.stdout.decode())
         device_name = device.name
+        params = {
+            "pixel_format": "yuyv2rgb",
+            "video_device": str(device),
+        }
+        if gripper_count == 0:
+            # The camera on the wrist, wrist_camera_optical_frame in the robot
+            # description (the usb_cam default is "default_cam"). Any further
+            # cameras are not in the description and keep the default.
+            params["frame_id"] = "wrist_camera_optical_frame"
         nodes.append(
             Node(
                 package="usb_cam",
@@ -54,12 +63,7 @@ def generate_launch_description():
                     if gripper_count > 0
                     else "gripper_camera"
                 ),
-                parameters=[
-                    {
-                        "pixel_format": "yuyv2rgb",
-                        "video_device": str(device),
-                    }
-                ],
+                parameters=[params],
             )
         )
         gripper_count += 1

@@ -293,6 +293,9 @@ def generate_launch_description():
         ),
         launch_arguments={
             "auto_standby": "true",
+            # lidar_link from the robot description (origin in the scan plane,
+            # x forward). The driver default is "laser", which is not in the URDF.
+            "frame_id": frame_prefix + "lidar_link",
         }.items(),
     )
     rosbridge = IncludeLaunchDescription(

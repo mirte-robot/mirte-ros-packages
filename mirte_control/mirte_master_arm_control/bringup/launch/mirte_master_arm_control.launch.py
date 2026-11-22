@@ -67,9 +67,9 @@ def generate_launch_description():
             " ",
             PathJoinSubstitution(
                 [
-                    FindPackageShare("mirte_master_description"),
+                    FindPackageShare("mirte_master_arm_control"),
                     "urdf",
-                    "mirte_master.xacro",
+                    "mirte_master_arm_standalone.xacro",
                 ]
             ),
         ]

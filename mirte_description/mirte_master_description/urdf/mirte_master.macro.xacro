@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  MIRTE Master robot description macro (hand-maintained).
+
+  The robot geometry (links, joints, meshes) is generated from the SolidWorks
+  model in the mirte-master-frame repository (tools/urdf/build_urdf.py) and
+  copied unchanged into this package
+    urdf/MM_Minimal.macro.xacro   (xacro macro mm_minimal)
+    meshes/                       (.dae visuals, .stl collisions)
+  Do not edit those files. Change the joint config in mirte-master-frame
+  (sw2robot/MM_Minimal.joints.yaml) and copy the new build output instead.
+
+  Sensor frames are named coordinate systems in the SolidWorks parts, so they
+  are part of the generated geometry (REP-103 axes, x along the sensor's
+  viewing or beam direction, z up).
+    lidar_link          RP Lidar C1, origin in the scan plane
+    rgbd_camera_link    Orbbec depth camera, front of the camera
+    wrist_camera_link   USB camera on the wrist, moves with wrist_joint
+    left_sonar_link     rear left sonar, beam 30 degrees outward
+    right_sonar_link    rear right sonar, beam 30 degrees outward
+    imu_link            IMU, axes of the IMU board (REP-145)
+  This macro only adds the camera optical frames (z forward, x right, y down,
+  REP-103), which are derived and not drawn in the CAD.
+
+  It contains no ros2_control and no Gazebo parts. Those are added by
+    mirte_bringup/urdf/mirte_master_robot.xacro   (real robot)
+    mirte_gazebo/urdf/mirte_master_gazebo.xacro   (simulation)
+  with the ros2_control macros from mirte_base_control and
+  mirte_master_arm_control.
+
+  NOTE. The result ends up in robot_description, which gazebo_ros2_control
+  parses as YAML. Do not use a colon followed by a space in comments that
+  are inside the macro.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:include filename="$(find mirte_master_description)/urdf/MM_Minimal.macro.xacro" />
+
+  <!-- Optical frame of a camera frame, rotated so z is the viewing direction,
+       x right and y down in the image -->
+  <xacro:macro name="mirte_master_optical_frame" params="prefix camera">
+    <link name="${prefix}${camera}_optical_frame" />
+    <joint name="${prefix}${camera}_optical_joint" type="fixed">
+      <origin xyz="0 0 0" rpy="${-pi/2} 0 ${-pi/2}" />
+      <parent link="${prefix}${camera}_link" />
+      <child link="${prefix}${camera}_optical_frame" />
+    </joint>
+  </xacro:macro>
+
+  <xacro:macro name="mirte_master" params="prefix:=''">
+    <!-- Generated robot geometry, including the sensor frames -->
+    <xacro:mm_minimal prefix="${prefix}" mesh_path="package://mirte_master_description/meshes" />
+
+    <xacro:mirte_master_optical_frame prefix="${prefix}" camera="rgbd_camera" />
+    <xacro:mirte_master_optical_frame prefix="${prefix}" camera="wrist_camera" />
+  </xacro:macro>
+</robot>

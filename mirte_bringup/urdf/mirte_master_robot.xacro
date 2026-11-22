@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  MIRTE Master, real robot.
+
+  Combines the robot description (mirte_master_description) with the
+  ros2_control descriptions of the base (mirte_base_control) and the arm
+  (mirte_master_arm_control), with the real hardware interfaces.
+  The simulation counterpart is mirte_gazebo/urdf/mirte_master_gazebo.xacro.
+
+  NOTE. This file ends up in robot_description. Do not use a colon followed
+  by a space in comments (gazebo_ros2_control parses it as YAML, keep both
+  files alike).
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="mirte_master">
+  <xacro:arg name="prefix" default="" />
+  <!-- Encoder ticks per wheel revolution -->
+  <xacro:arg name="ticks" default="1320" />
+  <!-- Base hardware interface parameters -->
+  <xacro:arg name="hw_config_file" default="$(find mirte_base_control)/config/control_master.yaml" />
+
+  <xacro:include filename="$(find mirte_master_description)/urdf/mirte_master.macro.xacro" />
+  <xacro:mirte_master prefix="$(arg prefix)" />
+
+  <!-- The depth camera driver (orbbec_camera or astra_camera, default
+       camera_name "camera") publishes the frames of its lenses below
+       camera_link, from the factory calibration of the camera. Attach that
+       frame to rgbd_camera_link from the CAD, so the camera data lines up
+       with the robot. The driver keeps its default topics (/camera/...),
+       the same as in the simulation. -->
+  <link name="$(arg prefix)camera_link" />
+  <joint name="$(arg prefix)rgbd_camera_driver_joint" type="fixed">
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <parent link="$(arg prefix)rgbd_camera_link" />
+    <child link="$(arg prefix)camera_link" />
+  </joint>
+
+  <xacro:include filename="$(find mirte_base_control)/urdf/mirte_master_base.ros2_control.xacro" />
+  <xacro:mirte_master_base_ros2_control prefix="$(arg prefix)" hardware="real"
+                                        ticks="$(arg ticks)" hw_config_file="$(arg hw_config_file)" />
+
+  <xacro:include filename="$(find mirte_master_arm_control)/urdf/mirte_master_arm.ros2_control.xacro" />
+  <xacro:mirte_master_arm_ros2_control prefix="$(arg prefix)" hardware="real" />
+</robot>

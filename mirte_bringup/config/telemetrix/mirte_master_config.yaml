@@ -45,6 +45,10 @@
           rx: 0
           tx: 1
         servos:
+          # Joint directions follow mirte_master_description (generated from the CAD
+          # model). Positive pitch (shoulder_lift, elbow, wrist) tips the arm forward
+          # and down (axis +y in base_link), shoulder_pan turns counter-clockwise seen
+          # from above (axis +z). The pitch servos are mounted the other way, hence invert.
           shoulder_pan:
             id: 2
             home_out: 12000
@@ -56,19 +60,19 @@
             home_out: 11450
             min_angle_out: 2832
             max_angle_out: 20000
-            invert: false
+            invert: true
           elbow:
             id: 4
             home_out: 11750
             min_angle_out: 120
             max_angle_out: 21000
-            invert: false
+            invert: true
           wrist:
             id: 5
             home_out: 12200
             min_angle_out: 1128
             max_angle_out: 21000
-            invert: false
+            invert: true
           gripper:
             id: 6
             home_out: 10524
@@ -141,14 +145,14 @@
       rear_left:
         name: rear_left
         device: mirte
-        frame_id: rear_left_sonar
+        frame_id: left_sonar_link
         pins:
           trigger: 4
           echo: 4
       rear_right:
         name: rear_right
         device: mirte
-        frame_id: rear_right_sonar
+        frame_id: right_sonar_link
         pins:
           trigger: 5
           echo: 5
