@@ -25,6 +25,11 @@
     kinematics:
       base_frame_offset: { x: 0.0, y: 0.0, theta: 0.0 }
 
+      # The controller does not read the URDF; keep these in line with the wheel
+      # positions in mirte_master_description (CAD model, mirte-master-frame).
+
+      # Mecanum wheel 100 mm diameter (0.050 in the CAD). TODO calibrate on the
+      # robot (drive a known distance, compare with the odometry).
       wheels_radius: 0.051
 
         # Wheels kinematic parameters [m]: (from odometry.hpp)
@@ -32,9 +37,9 @@
         #  projected on the x and y axis with origin at robots center respectively,
         #  sum_of_robot_center_projection_on_X_Y_axis_ = lx+ly
 
-      sum_of_robot_center_projection_on_X_Y_axis: 0.225 # 0.18/2+0.27/2 = 0.225
-          # wheel_separation_x: 0.18
-          # wheel_separation_y: 0.27
+      # From the CAD, wheel centres relative to base_link at x +-0.080, y +-0.1275
+      # (wheel_separation_x 0.160, wheel_separation_y 0.255).
+      sum_of_robot_center_projection_on_X_Y_axis: 0.2075 # lx + ly = 0.080 + 0.1275
 
 
     # These need to be evaluated since this controller does not support frame_prefixes
