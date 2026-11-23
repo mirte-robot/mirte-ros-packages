@@ -22,9 +22,9 @@
         </geometry>
       </visual>
       <collision>
-        <origin xyz="0 0 0" rpy="0 0 0" />
+        <origin xyz="0 0 -0.09000103176" rpy="0 0 0" />
         <geometry>
-          <mesh filename="${mesh_path}/Mecanum_Wheel_dia_100_left.stl" />
+          <cylinder radius="0.05" length="0.05799999833" />
         </geometry>
       </collision>
     </link>
@@ -41,9 +41,9 @@
         </geometry>
       </visual>
       <collision>
-        <origin xyz="-2.884311717e-11 1.456765242e-11 0.120001" rpy="0 0 0.502806989" />
+        <origin xyz="0 0 0.02999996824" rpy="0 0 0" />
         <geometry>
-          <mesh filename="${mesh_path}/Mecanum_Wheel_dia_100_left.stl" />
+          <cylinder radius="0.05" length="0.05799999833" />
         </geometry>
       </collision>
     </link>
@@ -60,9 +60,9 @@
         </geometry>
       </visual>
       <collision>
-        <origin xyz="0 0 0" rpy="0 0 0" />
+        <origin xyz="0 0 -0.02500003297" rpy="0 0 0" />
         <geometry>
-          <mesh filename="${mesh_path}/Mecanum_Wheel_dia_100_right.stl" />
+          <cylinder radius="0.05" length="0.05800000392" />
         </geometry>
       </collision>
     </link>
@@ -79,9 +79,9 @@
         </geometry>
       </visual>
       <collision>
-        <origin xyz="3.052236163e-12 3.732942083e-12 -0.06500099996" rpy="0 0 3.036103949" />
+        <origin xyz="0 0 -0.09000103293" rpy="0 0 0" />
         <geometry>
-          <mesh filename="${mesh_path}/Mecanum_Wheel_dia_100_right.stl" />
+          <cylinder radius="0.05" length="0.05800000392" />
         </geometry>
       </collision>
     </link>
