@@ -8,8 +8,7 @@ endif()
 
 find_package(ament_cmake REQUIRED)
 
-foreach(X IN ITEMS "launch" "urdf" "meshes" "config")
-    message(STATUS "X=${X}")
+foreach(X IN ITEMS "launch" "urdf" "meshes" "rviz")
     install(DIRECTORY ${X}
       DESTINATION share/${PROJECT_NAME}/)
 endforeach()

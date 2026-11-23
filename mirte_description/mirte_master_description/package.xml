@@ -3,11 +3,18 @@
 <package format="3">
   <name>mirte_master_description</name>
   <version>0.2.2</version>
-  <description>TODO: Package description</description>
+  <description>MIRTE Master robot description (URDF and meshes), generated from the CAD model in mirte-master-frame</description>
   <maintainer email="m.klomp@tudelft.nl">Martin Klomp</maintainer>
   <license>Apache-2.0</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <exec_depend>xacro</exec_depend>
+  <!-- for launch/rviz.launch.xml -->
+  <exec_depend>robot_state_publisher</exec_depend>
+  <exec_depend>joint_state_publisher</exec_depend>
+  <exec_depend>joint_state_publisher_gui</exec_depend>
+  <exec_depend>rviz2</exec_depend>
 
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>
