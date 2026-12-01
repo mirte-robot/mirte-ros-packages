@@ -1,5 +1,5 @@
 ---
-separate_update_format: "/io/motor/set_%s_speed" # use %s for motor name
+separate_update_format: "/io/motor/%s/speed" # use %s for motor name. Only used when use_single_update is false (topic: motor/<name>/speed, service: motor/<name>/set_speed)
 single_update_name: "/io/set_multiple_motor_speeds"
 use_topic_update: true
 use_single_update: true

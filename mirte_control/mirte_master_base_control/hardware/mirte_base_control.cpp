@@ -57,18 +57,14 @@ MirteBaseHWInterface::write(const rclcpp::Time &time,
   // Putting this logic in on_init() or on_activate() will
   // deadlock the controller (PID controller will wait for
   // HW inreface to be up).
-  // TODO: this can be removed from Jazzy onward, as
-  // ff is enabled when ff!=0
-  if (!feedforward_enabled_) {
-    auto ff_service = "/pid_wheels_controller/set_feedforward_control";
-    auto client = nh->create_client<std_srvs::srv::SetBool>(ff_service);
-    auto request = std::make_shared<std_srvs::srv::SetBool::Request>();
-    request->data = true;
-    auto result = client->async_send_request(request);
-    if (result.wait_for(std::chrono::seconds(2)) == std::future_status::ready &&
-        result.get()->success) {
-      feedforward_enabled_ = true;
-    }
+  // On Humble the PID controller starts with feedforward mode OFF and only
+  // the set_feedforward_control service turns it on. Note: the service only
+  // switches the mode, the term is reference * gains.<joint>.feedforward_gain
+  // (default 0.0), so the gain must be set in the controller config.
+  // TODO: remove from Jazzy onward: set enable_feedforward: true in the
+  // pid_controller config instead (the service is deprecated there).
+  if (!feedforward_enabled_ && !this->settings.pid_controller.empty()) {
+    this->enable_pid_feedforward();
   }
 
   if (!running_) {
@@ -86,7 +82,7 @@ MirteBaseHWInterface::write(const rclcpp::Time &time,
 
     bool updated = false;
     for (size_t i = 0; i < NUM_JOINTS; i++) {
-      if (!write_single(i, cmd[i], period, updated)) {
+      if (!write_single(i, to_motor_command(cmd[i]), period, updated)) {
         // TODO: add reconnect
         return hardware_interface::return_type::ERROR;
       }
@@ -114,8 +110,54 @@ MirteBaseHWInterface::write(const rclcpp::Time &time,
   return hardware_interface::return_type::OK;
 }
 
+double MirteBaseHWInterface::to_motor_command(double joint_cmd) const {
+  if (this->settings.max_wheel_speed <= 0.0) {
+    return joint_cmd;
+  }
+  const double percentage = joint_cmd / this->settings.max_wheel_speed * 100.0;
+  return std::clamp(percentage, -100.0, 100.0);
+}
+
+void MirteBaseHWInterface::enable_pid_feedforward() {
+  using namespace std::chrono_literals;
+  // A request is in flight: check it without blocking the control loop.
+  if (ff_future_.has_value()) {
+    if (ff_future_->wait_for(0s) != std::future_status::ready) {
+      return;
+    }
+    auto response = ff_future_->get();
+    ff_future_.reset();
+    if (response && response->success) {
+      feedforward_enabled_ = true;
+      RCLCPP_INFO(rclcpp::get_logger("MirteBaseSystemHardware"),
+                  "Enabled feedforward on %s",
+                  this->settings.pid_controller.c_str());
+    }
+    return;
+  }
+
+  if (!ff_client_) {
+    ff_client_ = nh->create_client<std_srvs::srv::SetBool>(
+        "/" + this->settings.pid_controller + "/set_feedforward_control");
+  }
+  // The PID controller is started after the hardware, so the service may not
+  // be there yet. Try again in the next write().
+  if (!ff_client_->service_is_ready()) {
+    return;
+  }
+  auto request = std::make_shared<std_srvs::srv::SetBool::Request>();
+  request->data = true;
+  ff_future_ = ff_client_->async_send_request(request).share();
+}
+
 void MirteBaseHWInterface::read_single(int joint,
                                        const rclcpp::Duration &period) {
+  if (!this->settings.use_encoders) {
+    // Open loop: integrate the commanded wheel velocity.
+    pos[joint] += period.seconds() * cmd[joint];
+    vel[joint] = cmd[joint];
+    return;
+  }
   const std::lock_guard<std::mutex> lock(this->encoder_mutex);
 
   const auto last_msg = latest_msgs_[joint].readFromRT()->msg;
@@ -367,6 +409,31 @@ void MirteBaseHWInterface::read_settings() {
     this->settings.encoder_topic_format =
         info_.hardware_parameters.at(ENCODER_TOPIC_FORMAT_PARAM_NAME);
   }
+  if (info_.hardware_parameters.count(USE_ENCODERS_PARAM_NAME)) {
+    this->settings.use_encoders =
+        boost::algorithm::to_lower_copy(info_.hardware_parameters.at(
+            USE_ENCODERS_PARAM_NAME)) == "true";
+  }
+  if (info_.hardware_parameters.count(MAX_WHEEL_SPEED_PARAM_NAME)) {
+    this->settings.max_wheel_speed =
+        std::stod(info_.hardware_parameters.at(MAX_WHEEL_SPEED_PARAM_NAME));
+  }
+  if (info_.hardware_parameters.count(PID_CONTROLLER_PARAM_NAME)) {
+    this->settings.pid_controller =
+        info_.hardware_parameters.at(PID_CONTROLLER_PARAM_NAME);
+    // "none" disables it (an empty <param> is not allowed in the URDF)
+    if (boost::algorithm::to_lower_copy(this->settings.pid_controller) ==
+        "none") {
+      this->settings.pid_controller.clear();
+    }
+  }
+  // Defaults match the names served by mirte_telemetrix_cpp
+  // (motor/<name>/speed topic and motor/<name>/set_speed service).
+  if (this->settings.separate_update_format.empty()) {
+    this->settings.separate_update_format = this->settings.use_topic_update
+                                                ? "/io/motor/%s/speed"
+                                                : "/io/motor/%s/set_speed";
+  }
 
   // print all settings:
   rclcpp::Logger logger = rclcpp::get_logger("MirteBaseSystemHardware");
@@ -384,6 +451,11 @@ void MirteBaseHWInterface::read_settings() {
                                  << this->settings.cmd_vel_update_deadzone);
   RCLCPP_INFO_STREAM(
       logger, "encoder_topic_format: " << this->settings.encoder_topic_format);
+  RCLCPP_INFO_STREAM(logger, "use_encoders: " << this->settings.use_encoders);
+  RCLCPP_INFO_STREAM(logger,
+                     "max_wheel_speed: " << this->settings.max_wheel_speed);
+  RCLCPP_INFO_STREAM(logger,
+                     "pid_controller: " << this->settings.pid_controller);
 }
 
 using namespace std::placeholders;
@@ -446,14 +518,32 @@ MirteBaseHWInterface::on_init(const hardware_interface::HardwareInfo &info) {
   //   this->joints = {"front_left", "rear_left", "rear_right", "front_right"};
   // }
   this->joints.clear();
+  this->encoders.clear();
+  rcl_interfaces::msg::ParameterDescriptor read_only;
+  read_only.read_only = true;
   for (size_t i = 0; i < NUM_JOINTS; i++) {
-    auto name = info.joints[i].name;
+    const auto &joint = info.joints[i];
+    auto name = joint.name;
     // remove _wheel_joint suffix if it exists, to get the joint name (e.g.
     // left, right), needed for the topic and service names formatting
     if (name.ends_with("_wheel_joint")) {
       name = name.substr(0, name.size() - std::string("_wheel_joint").size());
     }
-    this->joints.push_back(name);
+    // An explicit motor/encoder name on the joint overrides the default.
+    auto motor = joint.parameters.count(JOINT_MOTOR_PARAM_NAME)
+                     ? joint.parameters.at(JOINT_MOTOR_PARAM_NAME)
+                     : name;
+    auto encoder = joint.parameters.count(JOINT_ENCODER_PARAM_NAME)
+                       ? joint.parameters.at(JOINT_ENCODER_PARAM_NAME)
+                       : motor;
+    this->joints.push_back(motor);
+    this->encoders.push_back(encoder);
+    // Expose the mapping so other tools (e.g. the web interface) can read it.
+    nh->declare_parameter("motors." + joint.name, motor, read_only);
+    nh->declare_parameter("encoders." + joint.name, encoder, read_only);
+    RCLCPP_INFO(rclcpp::get_logger("MirteBaseSystemHardware"),
+                "Joint '%s': motor '%s', encoder '%s'", joint.name.c_str(),
+                motor.c_str(), encoder.c_str());
   }
   std::cout << "Initializing MirteBaseHWInterface with " << NUM_JOINTS
             << " joints" << std::endl;
@@ -505,9 +595,9 @@ MirteBaseHWInterface::on_init(const hardware_interface::HardwareInfo &info) {
   }
 
   // Initialize publishers and subscribers
-  for (size_t i = 0; i < NUM_JOINTS; i++) {
+  for (size_t i = 0; i < NUM_JOINTS && this->settings.use_encoders; i++) {
     auto encoder_topic =
-        (boost::format(this->settings.encoder_topic_format) % this->joints[i])
+        (boost::format(this->settings.encoder_topic_format) % this->encoders[i])
             .str();
     std::cout << "add encoder topic: " << encoder_topic << std::endl;
     wheel_encoder_subs_.push_back(

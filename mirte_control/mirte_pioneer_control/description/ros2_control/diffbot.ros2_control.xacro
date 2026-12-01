@@ -1,18 +1,59 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
 
-  <xacro:macro name="diffbot_ros2_control" params="name prefix">
+  <!--
+    legacy_hardware 'false' -> mirte_base_control/MirteBaseHWInterface (shared with the Master)
+    legacy_hardware 'true'  -> mirte_control/MirtePioneerSrvSystemHardware (old Pioneer interface,
+                               kept temporarily to compare both on the real robot)
+
+    The motor names are read from config/mirte_diff_drive_controllers.yaml
+    (left_motor_name / right_motor_name), which is what the web interface edits.
+  -->
+  <xacro:macro name="diffbot_ros2_control" params="name prefix legacy_hardware:='false'">
+
+    <xacro:property name="controllers_file"
+                    value="$(find mirte_control)/config/mirte_diff_drive_controllers.yaml"/>
+    <xacro:property name="controllers" value="${xacro.load_yaml(controllers_file)}"/>
+    <xacro:property name="hw_params" value="${controllers['/**/mirte_hardware']['ros__parameters']}"/>
 
     <ros2_control name="${name}" type="system">
       <hardware>
-        <plugin>mirte_control/MirtePioneerSrvSystemHardware</plugin>
+        <xacro:if value="${legacy_hardware}">
+          <plugin>mirte_control/MirtePioneerSrvSystemHardware</plugin>
+        </xacro:if>
+        <xacro:unless value="${legacy_hardware}">
+          <plugin>mirte_base_control/MirteBaseHWInterface</plugin>
+          <!-- One service call per motor: io/motor/<motor>/set_speed (relative, so it follows the namespace) -->
+          <param name="use_single_update">false</param>
+          <param name="use_topic_update">false</param>
+          <param name="separate_update_format">io/motor/%s/set_speed</param>
+          <!-- No encoder feedback: open loop, like the old Pioneer interface -->
+          <param name="use_encoders">false</param>
+          <param name="encoder_topic_format">io/encoder/%s/rad</param>
+          <!-- 100% motor command = 6*pi rad/s (3 rot/s at 6V).
+               Conceptually the feedforward gain of a PID with P=I=D=0. On Humble
+               diff_drive_controller cannot chain to pid_controller, so the conversion
+               lives in the hardware interface. On Jazzy: move it to
+               pid_wheels_controller gains.<joint>.feedforward_gain = 100/(6*pi). -->
+          <param name="max_wheel_speed">${6 * pi}</param>
+          <param name="cmd_vel_deadzone">0</param>
+          <param name="cmd_vel_update_deadzone">1</param>
+          <!-- No PID controller on the Pioneer -->
+          <param name="pid_controller">none</param>
+        </xacro:unless>
       </hardware>
       <joint name="${prefix}left_wheel_joint">
+        <xacro:unless value="${legacy_hardware}">
+          <param name="motor">${hw_params['left_motor_name']}</param>
+        </xacro:unless>
         <command_interface name="velocity" />
         <state_interface name="position" />
         <state_interface name="velocity" />
       </joint>
       <joint name="${prefix}right_wheel_joint">
+        <xacro:unless value="${legacy_hardware}">
+          <param name="motor">${hw_params['right_motor_name']}</param>
+        </xacro:unless>
         <command_interface name="velocity" />
         <state_interface name="position" />
         <state_interface name="velocity" />

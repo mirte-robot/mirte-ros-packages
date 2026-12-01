@@ -25,6 +25,7 @@ from launch.substitutions import (
     TextSubstitution,
 )
 from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.substitutions import FindPackageShare
 
 
@@ -33,6 +34,13 @@ def generate_launch_description():
         "frame_prefix",
         default_value="",
         description="An arbitrary prefix to add to the published tf2 frames. Defaults to the empty string.",
+    )
+
+    legacy_hardware_launch_arg = DeclareLaunchArgument(
+        "legacy_hardware",
+        default_value="false",
+        description="Use the old Pioneer hardware interface (mirte_control/MirtePioneerSrvSystemHardware) "
+        "instead of mirte_base_control/MirteBaseHWInterface. Temporary, for comparing both.",
     )
 
     # TODO: Add possible namespacing
@@ -46,10 +54,14 @@ def generate_launch_description():
             PathJoinSubstitution(
                 [FindPackageShare("mirte_control"), "urdf", "diffbot.urdf.xacro"]
             ),
+            " legacy_hardware:=",
+            LaunchConfiguration("legacy_hardware"),
         ]
     )
     robot_description = {
-        "robot_description": robot_description_content,
+        # Explicitly a string: otherwise launch_ros tries to parse the URDF as
+        # YAML, which fails as soon as the URDF contains ": " (e.g. in comments).
+        "robot_description": ParameterValue(robot_description_content, value_type=str),
         "frame_prefix": LaunchConfiguration("frame_prefix"),
     }
 
@@ -117,6 +129,7 @@ def generate_launch_description():
 
     nodes = [
         frame_prefix_launch_arg,
+        legacy_hardware_launch_arg,
         control_node,
         robot_state_pub_node,
         joint_state_broadcaster_spawner,

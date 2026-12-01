@@ -2,6 +2,7 @@
 <!-- Basic differential drive mobile base -->
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="diffdrive_robot">
   <xacro:arg name="prefix" default="" />
+  <xacro:arg name="legacy_hardware" default="false" />
 
   <xacro:include filename="$(find mirte_control)/urdf/diffbot_description.urdf.xacro" />
 
@@ -14,6 +15,6 @@
   <xacro:diffbot prefix="$(arg prefix)" />
 
   <xacro:diffbot_ros2_control
-    name="MirteHardware" prefix="$(arg prefix)" />
+    name="MirteHardware" prefix="$(arg prefix)" legacy_hardware="$(arg legacy_hardware)" />
 
 </robot>
