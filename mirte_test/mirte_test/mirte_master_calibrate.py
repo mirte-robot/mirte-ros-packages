@@ -64,8 +64,8 @@ class CalibrateNode(Node):
                 )
 
     def enable_arm_control(self, enable):
-        self.call_enable_service(enable, "/enable_ros2_arm_control")
-        self.call_enable_service(enable, "/enable_ros2_gripper_control")
+        self.call_enable_service(enable, "/mirte_arm_control/set_enabled")
+        self.call_enable_service(enable, "/mirte_gripper_control/set_enabled")
 
     def calibrate(self):
         # check existence of all servos and that they have a position

@@ -1,0 +1,32 @@
+---
+# Hardware interface settings for the MIRTE Pioneer base
+# (mirte_base_control/MirteBaseHardwareInterface), read by
+# urdf/mirte_pioneer_base.ros2_control.xacro.
+
+# Motor name (as configured in mirte_telemetrix_cpp) per wheel joint.
+# The web interface edits these two lines, keep them as "<joint>: <motor>".
+motors:
+  left_wheel_joint: "left"
+  right_wheel_joint: "right"
+
+# One service call per motor: io/motor/<motor>/set_speed. Relative, so it
+# follows the namespace of the robot.
+use_single_update: false
+use_topic_update: false
+separate_update_format: "io/motor/%s/set_speed"  # use %s for the motor name
+
+# No encoder feedback: the state is the integrated command (open loop).
+use_encoders: false
+encoder_topic_format: "io/encoder/%s/rad"  # use %s for the encoder name
+
+# Wheel speed (rad/s) at 100% motor command: 6*pi rad/s (3 rot/s at 6V).
+# Conceptually the feedforward gain of a PID with P=I=D=0. On Humble
+# diff_drive_controller cannot chain to pid_controller, so the conversion lives
+# in the hardware interface. On Jazzy: move it to the PID controller
+# (gains.<joint>.feedforward_gain = 100/(6*pi)).
+max_wheel_speed: 18.84955592153876
+
+cmd_vel_deadzone: 0          # in %, lower than that, send 0
+cmd_vel_update_deadzone: 1   # only send an update if the command changes by this much, in %
+
+pid_controller: "none"       # no PID controller on the Pioneer

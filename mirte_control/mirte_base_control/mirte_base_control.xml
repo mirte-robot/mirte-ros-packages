@@ -1,0 +1,10 @@
+<library path="mirte_base_control">
+  <class name="mirte_base_control/MirteBaseHardwareInterface"
+         type="mirte_base_control::MirteBaseHardwareInterface"
+         base_class_type="hardware_interface::SystemInterface">
+    <description>
+      Hardware interface for the MIRTE mobile bases (Pioneer: differential drive, Master: mecanum drive).
+      Velocity command and position/velocity state per wheel joint, sending motor speeds to mirte_telemetrix_cpp.
+    </description>
+  </class>
+</library>

@@ -4,7 +4,7 @@
 
   Combines the robot description (mirte_master_description) with the
   ros2_control descriptions of the base (mirte_base_control) and the arm
-  (mirte_master_arm_control), with the real hardware interfaces.
+  (mirte_arm_control), with the real hardware interfaces.
   The simulation counterpart is mirte_gazebo/urdf/mirte_master_gazebo.xacro.
 
   NOTE. This file ends up in robot_description. Do not use a colon followed
@@ -16,7 +16,7 @@
   <!-- Encoder ticks per wheel revolution -->
   <xacro:arg name="ticks" default="1320" />
   <!-- Base hardware interface parameters -->
-  <xacro:arg name="hw_config_file" default="$(find mirte_base_control)/config/control_master.yaml" />
+  <xacro:arg name="hw_config_file" default="$(find mirte_base_control)/config/mirte_master_base_hardware.yaml" />
 
   <xacro:include filename="$(find mirte_master_description)/urdf/mirte_master.macro.xacro" />
   <xacro:mirte_master prefix="$(arg prefix)" />
@@ -38,6 +38,6 @@
   <xacro:mirte_master_base_ros2_control prefix="$(arg prefix)" hardware="real"
                                         ticks="$(arg ticks)" hw_config_file="$(arg hw_config_file)" />
 
-  <xacro:include filename="$(find mirte_master_arm_control)/urdf/mirte_master_arm.ros2_control.xacro" />
+  <xacro:include filename="$(find mirte_arm_control)/urdf/mirte_master_arm.ros2_control.xacro" />
   <xacro:mirte_master_arm_ros2_control prefix="$(arg prefix)" hardware="real" />
 </robot>

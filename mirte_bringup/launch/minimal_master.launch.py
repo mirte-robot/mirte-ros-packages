@@ -33,7 +33,7 @@ def generate_launch_description():
             DeclareLaunchArgument(
                 "use_base_pid_control",
                 default_value="true",
-                description="Use speed PID control for the wheels, you might need to change the gains in mirte_master_base_control/bringup/config/mirte_base_cotnrol.yaml",
+                description="Use speed PID control for the wheels, you might need to change the gains in mirte_bringup/config/control/mirte_master_base_control.yaml",
             ),
         ],
     )
@@ -42,14 +42,14 @@ def generate_launch_description():
         get_package_share_directory("mirte_bringup"),
         "config",
         "control",
-        "control_master.yaml",
+        "mirte_master_base_hardware.yaml",
     )
     control_config_file = PathJoinSubstitution(
         [
             FindPackageShare("mirte_bringup"),
             "config",
             "control",
-            "mirte_base_control.yaml",
+            "mirte_master_base_control.yaml",
         ]
     )
     arm_control_config_file = PathJoinSubstitution(
@@ -163,7 +163,7 @@ def generate_launch_description():
                     [
                         FindPackageShare("mirte_base_control"),
                         "launch",
-                        "mirte_base.launch.py",
+                        "mirte_master_base.launch.py",
                     ]
                 )
             ]
@@ -178,7 +178,7 @@ def generate_launch_description():
                     FindPackageShare("mirte_bringup"),
                     "config",
                     "control",
-                    "control_master.yaml",
+                    "mirte_master_base_hardware.yaml",
                 ],
             ),
             "control_config_file": PathJoinSubstitution(
@@ -186,7 +186,7 @@ def generate_launch_description():
                     FindPackageShare("mirte_bringup"),
                     "config",
                     "control",
-                    "mirte_base_control.yaml",
+                    "mirte_master_base_control.yaml",
                 ]
             ),
         }.items(),
@@ -197,9 +197,9 @@ def generate_launch_description():
             [
                 PathJoinSubstitution(
                     [
-                        FindPackageShare("mirte_master_arm_control"),
+                        FindPackageShare("mirte_arm_control"),
                         "launch",
-                        "mirte_master_arm_control.launch.py",
+                        "mirte_master_arm.launch.py",
                     ]
                 )
             ]

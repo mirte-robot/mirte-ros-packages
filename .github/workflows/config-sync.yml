@@ -12,9 +12,9 @@ permissions:
 
 env:
         file_sync_paths: |
-          mirte_bringup/config/control/mirte_master_arm_control.yaml:mirte_control/mirte_master_arm_control/bringup/config/mirte_master_arm_control.yaml
-          mirte_bringup/config/control/mirte_base_control.yaml:mirte_control/mirte_master_base_control/bringup/config/mirte_base_control.yaml
-          mirte_bringup/config/control/control_master.yaml:mirte_control/mirte_master_base_control/bringup/config/control_master.yaml
+          mirte_bringup/config/control/mirte_master_arm_control.yaml:mirte_control/mirte_arm_control/bringup/config/mirte_master_arm_control.yaml
+          mirte_bringup/config/control/mirte_master_base_control.yaml:mirte_control/mirte_base_control/bringup/config/mirte_master_base_control.yaml
+          mirte_bringup/config/control/mirte_master_base_hardware.yaml:mirte_control/mirte_base_control/bringup/config/mirte_master_base_hardware.yaml
         #   Add all your config files here in the format: source_path:destination_path
 jobs:
   config-sync:

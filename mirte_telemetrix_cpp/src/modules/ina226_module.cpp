@@ -227,10 +227,13 @@ void INA226_sensor::shutdown_robot() {
             << std::endl;
 #endif
 
-  // call /stop service to stop the base control
-  auto client = this->nh->create_client<std_srvs::srv::Empty>("/stop");
+  // disable the base control (mirte_base_control hardware interface), which
+  // sends zero speeds to the motors
+  auto client = this->nh->create_client<std_srvs::srv::SetBool>(
+      "/mirte_base_control/set_enabled");
   if (client->wait_for_service(std::chrono::seconds(5))) {
-    auto request = std::make_shared<std_srvs::srv::Empty::Request>();
+    auto request = std::make_shared<std_srvs::srv::SetBool::Request>();
+    request->data = false;
     client->async_send_request(request);
   } else {
     std::cout << "Stop service not available, could not send stop command to "

@@ -1,0 +1,70 @@
+cmake_minimum_required(VERSION 3.10)
+project(mirte_base_control)
+
+if(CMAKE_CXX_COMPILER_ID MATCHES "(GNU|Clang)")
+  add_compile_options(-g)
+endif()
+
+if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+  add_compile_options(-fexperimental-library -D_LIBCPP_DISABLE_AVAILABILITY)
+endif()
+
+set(CMAKE_CXX_STANDARD 20)
+# find dependencies
+set(THIS_PACKAGE_INCLUDE_DEPENDS
+    hardware_interface
+    pluginlib
+    rclcpp
+    rclcpp_lifecycle
+    mirte_msgs
+    std_srvs
+    std_msgs
+    sensor_msgs
+    control_toolbox
+)
+
+# find dependencies
+find_package(ament_cmake REQUIRED)
+foreach(Dependency IN ITEMS ${THIS_PACKAGE_INCLUDE_DEPENDS})
+  find_package(${Dependency} REQUIRED)
+endforeach()
+
+include_directories(hardware/include/ ${catkin_INCLUDE_DIRS})
+# COMPILE
+add_library(${PROJECT_NAME} SHARED hardware/mirte_base_control.cpp)
+target_compile_features(${PROJECT_NAME} PUBLIC cxx_std_17)
+target_include_directories(
+  ${PROJECT_NAME}
+  PUBLIC $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/hardware/include>
+         $<INSTALL_INTERFACE:include>)
+ament_target_dependencies(${PROJECT_NAME} PUBLIC
+                          ${THIS_PACKAGE_INCLUDE_DEPENDS})
+
+  
+# Causes the visibility macros to use dllexport rather than dllimport, which is
+# appropriate when building the dll but not consuming it.
+target_compile_definitions(${PROJECT_NAME}
+                           PRIVATE "${PROJECT_NAME}_BUILDING_DLL")
+
+# Export hardware plugins
+pluginlib_export_plugin_description_file(hardware_interface ${PROJECT_NAME}.xml)
+
+# INSTALL
+install(DIRECTORY hardware/include/ DESTINATION include)
+install(DIRECTORY bringup/launch bringup/config bringup/urdf bringup/rviz
+        DESTINATION share/${PROJECT_NAME})
+install(
+  TARGETS ${PROJECT_NAME} 
+  EXPORT export_${PROJECT_NAME}
+  ARCHIVE DESTINATION lib
+  LIBRARY DESTINATION lib
+  RUNTIME DESTINATION bin)
+
+if(BUILD_TESTING)
+  find_package(ament_cmake_gtest REQUIRED)
+endif()
+
+# EXPORTS
+ament_export_targets(export_${PROJECT_NAME} HAS_LIBRARY_TARGET)
+ament_export_dependencies(${THIS_PACKAGE_INCLUDE_DEPENDS})
+ament_package()

@@ -1,0 +1,60 @@
+<?xml version="1.0"?>
+<!--
+  ros2_control description of the MIRTE Master mecanum base.
+
+  Usage
+    <xacro:include filename="$(find mirte_base_control)/urdf/mirte_master_base.ros2_control.xacro"/>
+    <xacro:mirte_master_base_ros2_control prefix="" hardware="real" ticks="1320"/>
+
+  Parameters
+    prefix          joint name prefix
+    hardware        'real'   -> mirte_base_control/MirteBaseHardwareInterface
+                    'gazebo' -> gazebo_ros2_control/GazeboSystem
+    ticks           encoder ticks per wheel revolution (real hardware only)
+    hw_config_file  hardware parameters (real hardware only)
+
+  NOTE. This ends up in robot_description, which gazebo_ros2_control parses
+  as YAML. Do not use a colon followed by a space in comments that are inside
+  the macro.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:macro name="mirte_master_base_ros2_control"
+               params="prefix:='' hardware:='real' ticks:=1320 hw_config_file:='$(find mirte_base_control)/config/mirte_master_base_hardware.yaml'">
+
+    <xacro:macro name="mirte_master_wheel_ros2_control" params="name">
+      <joint name="${prefix}${name}_wheel_joint">
+        <command_interface name="velocity"/>
+        <state_interface name="position"/>
+        <state_interface name="velocity"/>
+      </joint>
+    </xacro:macro>
+
+    <ros2_control name="mirte_base" type="system">
+      <hardware>
+        <xacro:if value="${hardware == 'gazebo'}">
+          <plugin>gazebo_ros2_control/GazeboSystem</plugin>
+        </xacro:if>
+        <xacro:if value="${hardware == 'real'}">
+          <xacro:property name="params" value="${xacro.load_yaml(hw_config_file)}"/>
+          <plugin>mirte_base_control/MirteBaseHardwareInterface</plugin>
+          <param name="ticks">${ticks}</param>
+          <param name="separate_update_format">${params['separate_update_format']}</param>
+          <!-- Use %s in format strings to replace with joint names -->
+          <param name="single_update_name">${params['single_update_name']}</param>
+          <param name="encoder_topic_format">${params['encoder_topic_format']}</param>
+          <param name="use_topic_update">${params['use_topic_update']}</param>
+          <param name="use_single_update">${params['use_single_update']}</param>
+          <param name="cmd_vel_deadzone">${params['cmd_vel_deadzone']}</param>
+          <param name="cmd_vel_update_deadzone">${params['cmd_vel_update_deadzone']}</param>
+        </xacro:if>
+      </hardware>
+
+      <!-- Same ordering as the mecanum drive controller -->
+      <xacro:mirte_master_wheel_ros2_control name="front_left"/>
+      <xacro:mirte_master_wheel_ros2_control name="rear_left"/>
+      <xacro:mirte_master_wheel_ros2_control name="rear_right"/>
+      <xacro:mirte_master_wheel_ros2_control name="front_right"/>
+    </ros2_control>
+
+  </xacro:macro>
+</robot>
