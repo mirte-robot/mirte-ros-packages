@@ -115,6 +115,7 @@ private:
     rclcpp::Time last_command_time = rclcpp::Time(0, 0, RCL_ROS_TIME);
     bool sent_stuck_command = false; // only send it once to go to the current
                                      // position (cancel original command)
+    bool nan_command_logged = false; // log the NaN command fallback only once
   };
 
   std::vector<Servo_data> servo_data;
@@ -160,6 +161,7 @@ private:
 
   double servo_update_dead_band_ = 0.05; // radians, 2.9 degrees
   double servo_moved_dead_band_ = 0.05;  // radians, 2.9 degrees
+  double servo_target_time_ = 0.15;     // seconds, at least one control period
 
   // Objects for logging
   std::shared_ptr<rclcpp::Logger> logger_;

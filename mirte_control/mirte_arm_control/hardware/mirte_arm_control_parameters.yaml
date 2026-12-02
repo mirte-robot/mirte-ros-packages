@@ -1,13 +1,18 @@
 mirte_arm_control:
   servo_update_dead_band: {
     type: double,
-    default_value: 0.05, # radians, 2.9 degrees
-    description: "Dead zone for servo updates in radians, if the servo is close enough, the servo will not move.",
+    default_value: 0.005, # radians, about one servo step (0.24 degrees)
+    description: "A new command is only sent to the servo when it differs more than this (in radians) from the last command sent. Keep this small (about one servo step), so a command is sent every cycle while the arm moves.",
+  }
+  servo_target_time: {
+    type: double,
+    default_value: 0.15, # seconds
+    description: "Time (in seconds) the servo gets to reach each command. Make this a bit longer than the control period (eg. 1.5x), so the servo keeps moving between commands. Values below the control period are raised to the control period.",
   }
   servo_moved_dead_band: {
     type: double,
     default_value: 0.05, # radians, 2.9 degrees
-    description: "Dead zone for servo movement in radians, if the servo is moved less than this, the controller will not send a 'new' command.",
+    description: "Dead zone for servo movement in radians. When the command did not change, but the servo is moved more than this away from its target (eg. by hand or gravity), the command is sent again. Twice this value is used to detect a stuck servo.",
   }
   enable_default: {
     type: bool,

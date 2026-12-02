@@ -40,25 +40,29 @@ void MirteArmHardwareInterface::set_servo(int i, const rclcpp::Time &time,
   if (std::isnan(hw_commands_[i])) {
     return;
   }
-  // Only set the servo when there is a new command or updates from the servo
-  // (eg. user or gravity movements)
-  auto diff = std::abs(servo.last_request - hw_commands_[i]);
+  // Send the servo a new command when:
+  // - the command changed (the controller is moving the arm). The update dead
+  //   band is small (about one servo step), so during a trajectory a command
+  //   is sent every cycle, which keeps the movement smooth.
+  // - the servo was moved away from its target while the command did not
+  //   change (eg. by hand or gravity), so it moves back.
+  bool command_changed = std::abs(servo.last_request - hw_commands_[i]) >
+                         this->servo_update_dead_band_;
+  bool pushed_away = servo.moved && std::abs(servo.data - servo.last_request) >
+                                        this->servo_moved_dead_band_;
+  servo.moved = false;
 
-  if (diff > this->servo_update_dead_band_ || servo.moved) {
+  if (command_changed || pushed_away) {
     service_requests[i]->angle = hw_commands_[i];
 
-    // giving servo the time to reach the target position.
-    service_requests[i]->time = period.seconds();
+    // The servo moves to the target in this time. Make it a bit longer than
+    // the control period, so the servo is still moving when the next command
+    // arrives and does not stop between commands (stop-and-go jitter).
+    service_requests[i]->time =
+        std::max(this->servo_target_time_, period.seconds());
 
-    if (this->enable) {
-      service_clients[i]->async_send_request(service_requests[i]);
-    }
-    servo.moved = false;
     servo.last_request = service_requests[i]->angle;
     servo.last_command_time = time;
-
-    // giving servo the time to reach the target position.
-    service_requests[i]->time = period.seconds();
     servo.sent_stuck_command = false;
     if (this->enable) {
       service_clients[i]->async_send_request(service_requests[i]);
@@ -66,7 +70,7 @@ void MirteArmHardwareInterface::set_servo(int i, const rclcpp::Time &time,
   }
 
   bool servo_not_at_target = std::abs(servo.data - servo.last_request) >
-                             (2.0 * this->servo_update_dead_band_);
+                             (2.0 * this->servo_moved_dead_band_);
   bool sec_since_last_command =
       (servo.last_command_time + rclcpp::Duration(1s)) < time;
   if (servo_not_at_target && sec_since_last_command &&
@@ -181,9 +185,19 @@ MirteArmHardwareInterface::read(const rclcpp::Time &time,
         // the current position.
         // Otherwise sometimes at boot, hw_commands_[x] = hw_states_[x], and
         // sometimes not.
-        RCLCPP_INFO(get_logger(),
-                    "Setting hw_commands_[%zu] to current position %f", joint_id,
-                    servo_data[joint_id].data);
+        // A controller may write NaN every cycle (e.g. while holding a NaN
+        // position), so only log this once per joint to keep the log readable.
+        if (!servo_data[joint_id].nan_command_logged) {
+          RCLCPP_INFO(get_logger(),
+                      "Setting hw_commands_[%zu] to current position %f "
+                      "(further occurrences are logged at debug level)",
+                      joint_id, servo_data[joint_id].data);
+          servo_data[joint_id].nan_command_logged = true;
+        } else {
+          RCLCPP_DEBUG(get_logger(),
+                       "Setting hw_commands_[%zu] to current position %f",
+                       joint_id, servo_data[joint_id].data);
+        }
         hw_commands_[joint_id] = servo_data[joint_id].data;
       }
     }
@@ -343,8 +357,12 @@ void MirteArmHardwareInterface::updateParams(Params params) {
   RCLCPP_INFO(rclcpp::get_logger("mirte_arm_control"),
               "Updated servo_update_dead_band to %f radians.",
               params.servo_update_dead_band);
+  RCLCPP_INFO(rclcpp::get_logger("mirte_arm_control"),
+              "Updated servo_target_time to %f seconds.",
+              params.servo_target_time);
   this->servo_moved_dead_band_ = params.servo_moved_dead_band;
   this->servo_update_dead_band_ = params.servo_update_dead_band;
+  this->servo_target_time_ = params.servo_target_time;
 }
 
 } // namespace mirte_arm_control
