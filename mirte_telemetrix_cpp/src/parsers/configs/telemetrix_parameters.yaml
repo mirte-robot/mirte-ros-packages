@@ -314,6 +314,10 @@ mirte_telemetrix_cpp:
         type: int
         default_value: 0x3C
         description: "I2C address of the oled display"
+      flip:
+        type: bool
+        default_value: false
+        description: "Rotate the oled display content 180 degrees. Needs firmware with oled flip support; older firmware ignores it."
 
 
 

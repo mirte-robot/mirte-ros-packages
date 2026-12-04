@@ -99,6 +99,7 @@
         default_screen_script: some_path # can have pkg uri or be an image
         default_screen_script_update_time: 5.0 # in seconds, how often to update the screen with the script.
         addr: 0x3C # 0x3C or 0x3D, default is 0x3C
+        flip: false # rotate the display 180 degrees, default is false
 
     color:
       color1:

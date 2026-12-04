@@ -46,6 +46,7 @@ SSD1306_module::get_ssd1306_modules(NodeData node_data,
             rclcpp::ParameterValue(map_oled.default_screen_script);
         // parameters["legacy"] = rclcpp::ParameterValue(map_oled.legacy);
         parameters["addr"] = rclcpp::ParameterValue(map_oled.addr);
+        parameters["flip"] = rclcpp::ParameterValue(map_oled.flip);
         parameters["default_screen_script_update_time"] =
             rclcpp::ParameterValue(map_oled.default_screen_script_update_time);
         // parameters["width"] = rclcpp::ParameterValue(map_oled.width);
@@ -75,7 +76,7 @@ SSD1306_module::SSD1306_module(NodeData node_data, SSD1306Data oled_data,
   tmx->setI2CPins(data.sda, data.scl, data.port);
 
   this->ssd1306 = std::make_shared<tmx_cpp::SSD1306_module>(
-      data.port, data.addr, data.width, data.height);
+      data.port, data.addr, data.width, data.height, data.flip);
 
   if (data.legacy) {
     this->set_oled_service_legacy =

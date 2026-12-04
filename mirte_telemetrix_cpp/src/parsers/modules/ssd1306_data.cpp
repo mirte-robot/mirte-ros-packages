@@ -24,6 +24,10 @@ SSD1306Data::SSD1306Data(
 
   // TODO: Read in size [BLOCKED BY FIXED SIZE FIRMWARE]
 
+  if (unused_keys.erase("flip")) {
+    this->flip = parameters["flip"].get<bool>();
+  }
+
   if (unused_keys.erase("legacy")) {
     this->legacy = parameters["legacy"].get<bool>();
   }

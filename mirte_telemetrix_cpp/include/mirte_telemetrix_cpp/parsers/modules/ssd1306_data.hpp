@@ -7,6 +7,9 @@ public:
   uint8_t width = 128; // Hardcoded in the Pico
   uint8_t height = 64; // Hardcoded in the Pico
 
+  // Rotate the display content 180 degrees.
+  bool flip = false;
+
   // Enable LEGACY set OLED image, which works as the old set_oled_image
   bool legacy = false;
   // The default location to look for images, this can be an absolute path or a

@@ -86,6 +86,7 @@
         pins:
           scl: GP11
           sda: GP10
+        flip: true # rotate the display 180 degrees (default for the Pioneer)
         # default_screen_script can be a path or package URI (pkg://PACKAGE_NAME/FOLEDRS) to a image or an executable script which provides text.
         # By default it points to "pkg://mirte_telemetrix_cpp/scripts/default_screen.sh"
         # default_screen_script: "/home/jap/mirte/mirte-oled-images/images/mirte_logo_inv.png"
