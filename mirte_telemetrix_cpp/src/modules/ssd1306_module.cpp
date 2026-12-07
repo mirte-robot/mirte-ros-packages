@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <chrono>
 #include <functional>
+#include <thread>
 
 #include <boost/algorithm/string/replace.hpp>
 #include <boost/format.hpp>
@@ -20,6 +21,7 @@
 #include <cv_bridge/cv_bridge.h>
 #endif
 
+#include <mirte_telemetrix_cpp/last_words.hpp>
 #include <mirte_telemetrix_cpp/modules/ssd1306_module.hpp>
 #include <mirte_telemetrix_cpp/util.hpp>
 #include <ranges>
@@ -31,32 +33,7 @@ SSD1306_module::get_ssd1306_modules(NodeData node_data,
                                     std::shared_ptr<Parser> parser,
                                     std::shared_ptr<tmx_cpp::Modules> modules) {
   std::vector<std::shared_ptr<SSD1306_module>> new_modules;
-  // auto datas = parse_all<SSD1306Data>(parser, node_data.board);
-  auto datas =
-      parser->params_object.oled.oleds_map |
-      std::views::transform([&](const auto &pair) {
-        const auto &name = pair.first;
-        const auto &map_oled = pair.second;
-        std::map<std::string, rclcpp::ParameterValue> parameters;
-        parameters["device"] = rclcpp::ParameterValue(map_oled.device);
-        parameters["connector"] = rclcpp::ParameterValue(map_oled.connector);
-        parameters["pins.sda"] = rclcpp::ParameterValue(map_oled.pins.sda);
-        parameters["pins.scl"] = rclcpp::ParameterValue(map_oled.pins.scl);
-        parameters["default_screen_script"] =
-            rclcpp::ParameterValue(map_oled.default_screen_script);
-        // parameters["legacy"] = rclcpp::ParameterValue(map_oled.legacy);
-        parameters["addr"] = rclcpp::ParameterValue(map_oled.addr);
-        parameters["flip"] = rclcpp::ParameterValue(map_oled.flip);
-        parameters["default_screen_script_update_time"] =
-            rclcpp::ParameterValue(map_oled.default_screen_script_update_time);
-        // parameters["width"] = rclcpp::ParameterValue(map_oled.width);
-        // parameters["height"] = rclcpp::ParameterValue(map_oled.height);
-        // parameters["legacy"] = rclcpp::ParameterValue(map_oled.legacy);
-        std::set<std::string> unused_keys = get_keys(parameters);
-        return SSD1306Data(parser, node_data.board, name, parameters,
-                           unused_keys);
-      });
-  for (auto data : datas) {
+  for (auto data : SSD1306Data::parse_all(parser, node_data.board)) {
     auto module = std::make_shared<SSD1306_module>(node_data, data, modules);
     new_modules.push_back(module);
   }
@@ -114,11 +91,19 @@ SSD1306_module::SSD1306_module(NodeData node_data, SSD1306Data oled_data,
           });
   modules->add_mod(this->ssd1306);
   // Write an initial text to the screen, and instantly kill the timer if it has
-  // failed.
+  // failed. Use the default screen right away (if it is a script), so the
+  // screen goes straight from what was shown before ROS to the ROS screen.
   /* NOTE: This needs to use the raw send_text, because otherwise the
    * default_screen_timer will be canceled. */
-
-  if (!this->ssd1306->send_text("Starting ROS...", 500ms)) {
+  auto first_text = this->default_screen_text();
+  if (first_text) {
+    this->last_text = first_text;
+  }
+  // A long text right after creating the module can get lost, as the MCU is
+  // still setting up the display and its serial input buffer is small.
+  std::this_thread::sleep_for(300ms);
+  if (!this->ssd1306->send_text(first_text.value_or("Starting ROS..."),
+                                500ms)) {
     RCLCPP_ERROR(this->logger,
                  "Writing to OLED module '%s' failed, shutting down default "
                  "screen timer.",
@@ -127,6 +112,31 @@ SSD1306_module::SSD1306_module(NodeData node_data, SSD1306Data oled_data,
   } else {
     this->retries = 3;
   }
+
+  // Show the last words right away when the robot starts shutting down.
+  this->show_thread = std::thread(&SSD1306_module::wait_for_shutdown, this);
+}
+
+void SSD1306_module::wait_for_shutdown() {
+  while (!this->stopping && !mirte_last_words::shutting_down()) {
+    std::this_thread::sleep_for(50ms);
+  }
+  if (this->stopping || !this->default_screen_is_script()) {
+    return;
+  }
+  auto words = mirte_last_words::parse(
+      exec(data.default_screen_script + " last-words"));
+  std::lock_guard<std::mutex> lock(this->screen_mutex);
+  if (mirte_last_words::show_now(words, this->ssd1306)) {
+    this->showing_last_words = true; // the default screen stops updating
+    RCLCPP_INFO(this->logger, "Showing the last words on the OLED");
+  }
+}
+
+bool SSD1306_module::default_screen_is_script() {
+  return (fs::status(data.default_screen_script).permissions() &
+          (fs::perms::owner_exec | fs::perms::group_exec |
+           fs::perms::others_exec)) != fs::perms::none;
 }
 
 bool SSD1306_module::prewrite(bool is_default) {
@@ -307,6 +317,37 @@ void SSD1306_module::set_oled_file_callback(
   res->status = set_image_from_path(req->path);
 }
 
+void SSD1306_module::stop() {
+  this->stopping = true;
+  if (this->show_thread.joinable()) {
+    this->show_thread.join();
+  }
+  if (!this->default_screen_is_script()) {
+    return;
+  }
+  // The script prints nothing, unless the robot shuts down or reboots.
+  auto words = mirte_last_words::parse(
+      exec(data.default_screen_script + " last-words"));
+  if (mirte_last_words::send(words, this->ssd1306)) {
+    RCLCPP_INFO(this->logger, "Left the last words on the OLED");
+  }
+}
+
+std::optional<std::string> SSD1306_module::default_screen_text() {
+  if (!this->default_screen_is_script()) {
+    return std::nullopt; // not a script, but an image
+  }
+  auto text = exec((boost::format("%1% %2%") % data.default_screen_script %
+                    default_screen_counter)
+                       .str());
+  this->default_screen_counter++; // Let script do multiple 'pages' of text,
+                                  // if it wants to.
+
+  auto escaped_text = boost::algorithm::replace_all_copy(text, "\\n", "\n");
+  return escaped_text.substr(
+      0, std::min((size_t)ssd1306->character_limit, escaped_text.length()));
+}
+
 void SSD1306_module::device_timer_callback() {
   if (this->retries < 0) {
     return;
@@ -320,23 +361,13 @@ void SSD1306_module::device_timer_callback() {
 
   bool succes;
 
-  if ((fs::status(data.default_screen_script).permissions() &
-       (fs::perms::owner_exec | fs::perms::group_exec |
-        fs::perms::others_exec)) != fs::perms::none) {
-    auto text = exec((boost::format("%1% %2%") % data.default_screen_script %
-                      default_screen_counter)
-                         .str());
-    this->default_screen_counter++; // Let script do multiple 'pages' of text,
-                                    // if it wants to.
-
-    auto escaped_text = boost::algorithm::replace_all_copy(text, "\\n", "\n");
-    escaped_text = escaped_text.substr(
-        0, std::min((size_t)ssd1306->character_limit, escaped_text.length()));
-    if (escaped_text == last_text) {
+  if (auto text = this->default_screen_text()) {
+    std::lock_guard<std::mutex> lock(this->screen_mutex);
+    if (text == last_text || this->showing_last_words) {
       return;
     }
-    last_text = escaped_text;
-    succes = ssd1306->send_text(escaped_text);
+    last_text = text;
+    succes = ssd1306->send_text(*text);
   } else {
     succes = set_image_from_path(data.default_screen_script);
   }

@@ -53,6 +53,31 @@ SSD1306Data::SSD1306Data(
   }
 }
 
+std::vector<SSD1306Data>
+SSD1306Data::parse_all(std::shared_ptr<Parser> parser,
+                       std::shared_ptr<Mirte_Board> board) {
+  std::vector<SSD1306Data> datas;
+  for (const auto &[name, map_oled] : parser->params_object.oled.oleds_map) {
+    std::map<std::string, rclcpp::ParameterValue> parameters;
+    parameters["device"] = rclcpp::ParameterValue(map_oled.device);
+    parameters["connector"] = rclcpp::ParameterValue(map_oled.connector);
+    parameters["pins.sda"] = rclcpp::ParameterValue(map_oled.pins.sda);
+    parameters["pins.scl"] = rclcpp::ParameterValue(map_oled.pins.scl);
+    parameters["default_screen_script"] =
+        rclcpp::ParameterValue(map_oled.default_screen_script);
+    // parameters["legacy"] = rclcpp::ParameterValue(map_oled.legacy);
+    parameters["addr"] = rclcpp::ParameterValue(map_oled.addr);
+    parameters["flip"] = rclcpp::ParameterValue(map_oled.flip);
+    parameters["default_screen_script_update_time"] =
+        rclcpp::ParameterValue(map_oled.default_screen_script_update_time);
+    // parameters["width"] = rclcpp::ParameterValue(map_oled.width);
+    // parameters["height"] = rclcpp::ParameterValue(map_oled.height);
+    std::set<std::string> unused_keys = get_keys(parameters);
+    datas.emplace_back(parser, board, name, parameters, unused_keys);
+  }
+  return datas;
+}
+
 bool SSD1306Data::check() { return I2CModuleData::check(get_module_type()); }
 
 void SSD1306Data::set_default_screen_script(std::string path) {

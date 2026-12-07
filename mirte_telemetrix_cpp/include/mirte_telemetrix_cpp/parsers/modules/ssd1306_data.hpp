@@ -27,6 +27,12 @@ public:
               std::map<std::string, rclcpp::ParameterValue> parameters,
               std::set<std::string> &unused_keys);
 
+  // All OLEDs in the config ("oled:" in the yaml). Used by the ROS node and by
+  // the OLED status daemon (tools/tmx_oled_tool.cpp), so both read the config
+  // the same way.
+  static std::vector<SSD1306Data> parse_all(std::shared_ptr<Parser> parser,
+                                            std::shared_ptr<Mirte_Board> board);
+
   bool check() override;
   using I2CModuleData::check;
 

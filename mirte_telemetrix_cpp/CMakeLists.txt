@@ -120,15 +120,30 @@ check_ipo_supported(RESULT supported OUTPUT error)
 
 # endif()
 
-add_executable(
-  ${PROJECT_NAME}_node
+# Reading the robot config (the yaml): the boards and the parsers. The OLED
+# status daemon (tmx_oled_tool) uses them too, so it reads the config the same
+# way as the ROS node.
+add_library(
+  ${PROJECT_NAME}_config STATIC
   src/util.cpp
-  src/mirte-telemetrix.cpp
   src/mirte-board.cpp
   src/boards/atmega328.cpp
   src/boards/pico.cpp
   src/boards/pcb.cpp
   src/boards/raw.cpp
+  src/parsers/parsers.cpp
+  src/parsers/device_data.cpp
+  src/parsers/modules/module_data.cpp
+  src/parsers/modules/i2c_module_data.cpp
+  src/parsers/modules/ssd1306_data.cpp)
+ament_target_dependencies(${PROJECT_NAME}_config rclcpp rcpputils mirte_msgs
+                          ament_index_cpp)
+target_link_libraries(${PROJECT_NAME}_config Boost::system tmx_cpp
+                      ${param_libs})
+
+add_executable(
+  ${PROJECT_NAME}_node
+  src/mirte-telemetrix.cpp
   src/mirte-actuators.cpp
   src/mirte-modules.cpp
   src/mirte-sensors.cpp
@@ -141,8 +156,6 @@ add_executable(
   src/actuators/motor/dp_motor.cpp
   src/actuators/motor/pp_motor.cpp
   src/actuators/neopixel.cpp
-  src/parsers/parsers.cpp
-  src/parsers/device_data.cpp
   src/parsers/actuators/motor_data.cpp
   src/parsers/actuators/servo_data.cpp
   src/parsers/sensors/base_sensor_data.cpp
@@ -151,8 +164,6 @@ add_executable(
   src/parsers/sensors/sonar_data.cpp
   src/parsers/sensors/keypad_data.cpp
   src/parsers/modules/adxl345_data.cpp
-  src/parsers/modules/module_data.cpp
-  src/parsers/modules/i2c_module_data.cpp
   src/parsers/modules/ina226_data.cpp
   src/parsers/modules/as5600_data.cpp
   src/parsers/modules/hiwonder_data.cpp
@@ -160,7 +171,6 @@ add_executable(
   src/parsers/modules/pca_data.cpp
   src/parsers/modules/pca/pca_motor_data.cpp
   src/parsers/modules/pca/pca_servo_data.cpp
-  src/parsers/modules/ssd1306_data.cpp
   src/parsers/modules/mpu9250_data.cpp
   src/parsers/modules/mpu6050_data.cpp
   src/parsers/modules/veml6040_data.cpp
@@ -227,6 +237,7 @@ endif()
 # Specify libraries to link a library or executable target against
 target_link_libraries(
   ${PROJECT_NAME}_node
+  ${PROJECT_NAME}_config
   Boost::system
   Boost::thread
   tmx_cpp
@@ -244,6 +255,14 @@ if(supported AND 0)
 else()
   # message(STATUS "IPO  / LTO not supported: <${error}>")
 endif()
+
+# Small tool to write text to the OLED without ROS, e.g. during boot.
+add_executable(tmx_oled_tool src/tools/tmx_oled_tool.cpp
+                             src/tools/oled_config.cpp)
+ament_target_dependencies(tmx_oled_tool rclcpp)
+target_link_libraries(tmx_oled_tool ${PROJECT_NAME}_config Boost::system
+                      Boost::thread tmx_cpp)
+install(TARGETS tmx_oled_tool DESTINATION lib/${PROJECT_NAME})
 
 install(
   TARGETS ${PROJECT_NAME}_node ${PROJECT_NAME}_test
