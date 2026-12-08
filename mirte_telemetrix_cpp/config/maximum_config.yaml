@@ -200,7 +200,9 @@
         max_current: 5.0
         max_voltage: 15.0
         turn_off_time: 200.0 # shutdown service will let it know that it should turn it off when usb power is lost.
-        power_low_time: 20.0 # how long the voltage must be below min_voltage to trigger a power dip
+        power_low_time: 20.0 # how long the battery must be below shutdown_percentage before shutting down
+        shutdown_percentage: 5.0 # shut down below this battery percentage (see mirte_power_check.sh)
+        warning_percentage: 10.0 # warn every 5 minutes below this battery percentage
         percentage_led_pin: GPIO4_B4 # 12 = B4, left-most led on usb switcher pcb
         shutdown_switch_in_pin: GP27
         shutdown_relay_pin: GP28

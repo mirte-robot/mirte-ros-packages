@@ -16,7 +16,11 @@ public:
   uint8_t shutdown_relay_pin = 0;
   uint8_t shutdown_switch_in_pin = 0;
   bool shutdown_switch_off_value = false;
-  uint8_t shutdown_switch_time_sec = 1;
+  double shutdown_switch_time_sec = 1;
+  // shut down when the battery is below this percentage for power_low_time
+  double shutdown_percentage = 5;
+  // warn (every 5 minutes) when the battery is below this percentage
+  double warning_percentage = 10;
   bool disable_shutdown_relay = false;
   bool shutdown_relay_off_value = false;
 
@@ -29,6 +33,11 @@ public:
              std::string name,
              std::map<std::string, rclcpp::ParameterValue> parameters,
              std::set<std::string> &unused_keys);
+
+  // All INA226 modules in the config (also used without ROS, by the OLED
+  // status daemon)
+  static std::vector<INA226Data> parse_all(std::shared_ptr<Parser> parser,
+                                           std::shared_ptr<Mirte_Board> board);
 
   bool check() override;
   using I2CModuleData::check;

@@ -49,17 +49,17 @@ if [ "$1" = "last-words" ]; then
 		[ -n "$reason" ] && echo "$reason"
 		echo "@final"
 		echo "@logo"
-		echo "You can switch off"
-		echo "the robot now"
+		if [[ $MIRTE_TYPE == "mirte-master" || $MIRTE_TYPE == "mirte_master" ]]; then
+			# The power board switches the robot off by itself
+			echo "Shutting down..."
+		else
+			echo "You can switch off"
+			echo "the robot now"
+		fi
 		# keep the reason visible (the first line of it)
 		[ -n "$reason" ] && echo "${reason:0:21}"
 	fi
 	# Otherwise only ROS or the daemon was stopped: show nothing new.
-	exit
-fi
-
-if [ "$(systemctl is-system-running 2>/dev/null)" = "stopping" ]; then
-	echo "Shutting down..."
 	exit
 fi
 
@@ -130,13 +130,17 @@ if [ "$(timedatectl show -p NTPSynchronized --value 2>/dev/null)" = "yes" ]; the
 else
 	time_text=$uptime_text
 fi
-# The battery state of charge is written to /tmp/batteryState by the
-# mirte_master_check script (faster than ros2 topic echo), only on robots with
-# a battery (e.g. the MIRTE Master).
+# The battery is in /run/mirte/power, written by the power watcher (in ROS, or
+# in the OLED status daemon), only on robots with a battery (e.g. the MIRTE
+# Master). Old data (no measurement for 5 minutes): something is wrong, e.g.
+# wrong pins in the config.
 battery_text=""
-fraction=$(tail -2 /tmp/batteryState 2>/dev/null | head -1 | awk '{print $NF}')
-if [ -n "$fraction" ]; then
-	battery_text=$(printf "Bat %.0f%%" "$(echo "$fraction * 100" | bc)")
+capacity=$(sed -n 's/^POWER_SUPPLY_CAPACITY=//p' /run/mirte/power 2>/dev/null)
+updated=$(sed -n 's/^MIRTE_UPDATED=//p' /run/mirte/power 2>/dev/null)
+if [ -n "$capacity" ] && [ "${updated%.*}" -ge $((up_seconds - 300)) ]; then
+	battery_text="Bat ${capacity}%"
+elif [ -f /run/mirte/power ] && [ "$up_seconds" -gt 300 ]; then
+	battery_text="Bat: no data!"
 fi
 left_right "$time_text" "$battery_text"
 
@@ -249,6 +253,7 @@ fi
 # - running: the ROS telemetrix node holds the MCU (its serial port lock)
 # - starting: ROS runs, but does not have the MCU (yet)
 # - restarting: ROS stopped, and systemd will start it again
+# - waiting to start: systemd will start ROS (at boot)
 # This also works when ROS was started by hand (ros2 launch).
 service=mirte-ros
 if systemctl -q is-enabled mirte-master-ros 2>/dev/null; then
@@ -273,7 +278,8 @@ if ros_holds_mcu; then
 	if [ "$ROS_LOCALHOST_ONLY" = "1" ]; then
 		ros_state="running (local)"
 	else
-		ros_state="running (ID ${ROS_DOMAIN_ID:-1})"
+		# Without ROS_DOMAIN_ID, ROS uses domain 0
+		ros_state="running (ID ${ROS_DOMAIN_ID:-0})"
 	fi
 else
 	if pgrep -f mirte_telemetrix_cpp_node >/dev/null ||
@@ -281,6 +287,10 @@ else
 		ros_state="starting"
 	elif [ "$(systemctl show "$service" -p SubState --value)" = "auto-restart" ]; then
 		ros_state="restarting ($(systemctl show "$service" -p NRestarts --value))"
+	elif [ -n "$(systemctl list-jobs "$service.service" --no-legend 2>/dev/null)" ]; then
+		# At boot: systemd will start ROS, but it waits for its turn (e.g. for
+		# the network)
+		ros_state="waiting to start"
 	fi
 fi
 echo "ROS: $ros_state"

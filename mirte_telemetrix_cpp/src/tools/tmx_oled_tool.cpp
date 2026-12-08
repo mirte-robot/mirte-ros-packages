@@ -6,6 +6,7 @@
 #include <functional>
 #include <future>
 #include <iostream>
+#include <memory>
 #include <sstream>
 #include <string>
 #include <sys/stat.h>
@@ -13,6 +14,7 @@
 #include <ctime>
 #include <optional>
 #include <mirte_telemetrix_cpp/last_words.hpp>
+#include <mirte_telemetrix_cpp/mcu_port.hpp>
 #include <tmx_cpp/modules/SSD1306_oled.hpp>
 #include <tmx_cpp/port_handover.hpp>
 #include <tmx_cpp/tmx.hpp>
@@ -32,8 +34,10 @@ connect_oled(const std::string &port, bool flip,
              std::function<void()> stop_func);
 std::string run_script(const std::string &script, const std::string &arg);
 bool port_locked(const std::string &port);
-int run_daemon(const std::string &port, bool flip, const std::string &script,
-               std::chrono::milliseconds interval);
+std::string find_mcu_board();
+int run_daemon(const std::string &fixed_port, bool flip,
+               const std::string &script, std::chrono::milliseconds interval,
+               std::optional<mirte_power::PowerSettings> power);
 
 // Where to look for the display when no pins are given (with -i or -c):
 // sda, scl, bus
@@ -59,8 +63,8 @@ int main(int argc, char **argv) {
                  " port) from the robot config, the same yaml as ROS uses."
                  " Options given here win over the config."
               << std::endl;
-    std::cout << "If no port is specified, the program will search for "
-                 "available ports"
+    std::cout << "If no port is specified (with -p or in the config), the "
+                 "program will search for the MCU"
               << std::endl;
     return 1;
   }
@@ -123,8 +127,13 @@ int main(int argc, char **argv) {
 
   // The settings from the config, for what is not given on the command line.
   std::chrono::milliseconds interval = std::chrono::seconds(time.value_or(10));
+  std::optional<mirte_power::PowerSettings> power;
   if (!config_file.empty()) {
-    if (auto config = read_oled_config(config_file)) {
+    auto robot = read_robot_config(config_file);
+    if (robot) {
+      power = robot->power;
+    }
+    if (auto config = robot ? robot->oled : std::nullopt) {
       if (port.empty()) {
         port = config->port;
       }
@@ -147,11 +156,9 @@ int main(int argc, char **argv) {
   }
 
   if (!script.empty()) {
-    if (port.empty()) {
-      std::cerr << "Daemon mode (-s) needs a port (-p)" << std::endl;
-      return 1;
-    }
-    return run_daemon(port, flip.value_or(false), script, interval);
+    // Without a port, the daemon looks for the MCU itself (and again when it
+    // is gone, e.g. a USB Pico that got a new port after a reset).
+    return run_daemon(port, flip.value_or(false), script, interval, power);
   }
 
   if (port.empty()) {
@@ -257,17 +264,19 @@ std::ostream &log() {
   return std::cout << time;
 }
 
-int run_daemon(const std::string &port, bool flip, const std::string &script,
-               std::chrono::milliseconds interval) {
+int run_daemon(const std::string &fixed_port, bool flip,
+               const std::string &script, std::chrono::milliseconds interval,
+               std::optional<mirte_power::PowerSettings> power) {
   std::signal(SIGUSR1, [](int) { handover_requested = true; });
   std::signal(SIGTERM, [](int) { stop_requested = true; });
   std::signal(SIGINT, [](int) { stop_requested = true; });
   if (interval < 100ms) {
     interval = 100ms;
   }
-  auto handover_file = tmx_cpp::handover_file(port);
-  log() << "Daemon started for " << port << ", update every "
-        << interval.count() << " ms" << std::endl;
+  log() << "Daemon started for "
+        << (fixed_port.empty() ? "the MCU found by its USB id" : fixed_port)
+        << ", update every " << interval.count() << " ms" << std::endl;
+  std::string port = fixed_port;
 
   // tmx-cpp can hang while connecting when the MCU does not answer well. Then
   // stop, systemd (Restart=always) starts the daemon again.
@@ -295,7 +304,25 @@ int run_daemon(const std::string &port, bool flip, const std::string &script,
   };
 
   bool was_locked = false;
+  bool waiting_for_mcu = false;
   while (!stop_requested) {
+    // 0. Finding the MCU (when no port was given): only MCU boards, as the
+    // daemon talks to the port without asking first whether it is the MCU.
+    if (fixed_port.empty() && (port.empty() || !std::filesystem::exists(port))) {
+      port = find_mcu_board();
+      if (port.empty()) {
+        if (!waiting_for_mcu) {
+          log() << "Waiting for the MCU" << std::endl;
+          waiting_for_mcu = true;
+        }
+        wait(std::chrono::seconds(2));
+        continue;
+      }
+      log() << "MCU on " << port << std::endl;
+      waiting_for_mcu = false;
+    }
+    auto handover_file = tmx_cpp::handover_file(port);
+
     // 1. Waiting for the port, as long as another program has it.
     if (port_locked(port)) {
       was_locked = true;
@@ -334,13 +361,20 @@ int run_daemon(const std::string &port, bool flip, const std::string &script,
       log() << "Connecting failed" << std::endl;
       tmx.reset(); // close the port (if it was opened)
       std::filesystem::remove(handover_file);
+      port = fixed_port; // look for the MCU again (if no port was given)
       wait(std::chrono::seconds(5));
       continue;
     }
 
-    // 2. Showing status.
+    // 2. Showing status, and watching the power (battery and shutdown button,
+    // if the robot has them), as ROS does when it has the MCU.
     log() << "Showing status, handover file: " << handover_file << std::endl;
     mirte_last_words::remember_mcu_port(port); // for the final stage
+    std::unique_ptr<mirte_power::PowerWatcher> power_watcher;
+    if (power) {
+      power_watcher = std::make_unique<mirte_power::PowerWatcher>(
+          *power, tmx, tmx->sensors_sys, tmx->module_sys);
+    }
     bool shutdown_handled = false;   // looked for the last words once
     bool showing_last_words = false; // and found some: show nothing else
     while (!stop_requested && !handover_requested && !connection_lost) {
@@ -373,7 +407,11 @@ int run_daemon(const std::string &port, bool flip, const std::string &script,
         log() << "Left the last words" << std::endl;
       }
     }
+    if (power_watcher) {
+      power_watcher->stop();
+    }
     tmx->stop();
+    power_watcher.reset(); // only now: tmx-cpp calls it until it stops
     tmx.reset();
     std::filesystem::remove(handover_file);
     if (connection_lost) {
@@ -388,7 +426,9 @@ int run_daemon(const std::string &port, bool flip, const std::string &script,
       wait(std::chrono::seconds(30));
     }
   }
-  std::filesystem::remove(handover_file);
+  if (!port.empty()) {
+    std::filesystem::remove(tmx_cpp::handover_file(port));
+  }
   log() << "Daemon stopped" << std::endl;
   return 0;
 }
@@ -431,16 +471,20 @@ std::string run_script(const std::string &script, const std::string &arg) {
   return out;
 }
 
+// The first port that answers as the MCU, as in the ROS node.
 std::string find_port() {
-  std::vector<tmx_cpp::TMX::serial_port> ports =
-      tmx_cpp::TMX::get_available_ports();
-  for (const auto &port : ports) {
-    if (tmx_cpp::TMX::is_accepted_port(port) &&
-        tmx_cpp::TMX::check_port(port.port_name)) {
+  for (const auto &port : mirte_mcu_port::mcu_ports()) {
+    if (tmx_cpp::TMX::check_port(port.port_name)) {
       return port.port_name;
     }
   }
   return "";
+}
+
+// The most likely MCU board, without opening its port (see mcu_port.hpp).
+std::string find_mcu_board() {
+  auto ports = mirte_mcu_port::mcu_ports(true);
+  return ports.empty() ? "" : ports.front().port_name;
 }
 
 void write_text(std::string text, bool file_mode, std::string filename,

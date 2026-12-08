@@ -6,6 +6,7 @@
 #include <rclcpp/rclcpp.hpp>
 
 #include <mirte_telemetrix_cpp/mirte-board.hpp>
+#include <mirte_telemetrix_cpp/parsers/modules/ina226_data.hpp>
 #include <mirte_telemetrix_cpp/parsers/modules/ssd1306_data.hpp>
 #include <mirte_telemetrix_cpp/parsers/parsers.hpp>
 
@@ -20,7 +21,7 @@ bool is_executable(const std::string &path) {
                     std::filesystem::perms::none;
 }
 
-std::optional<OledConfig> parse(const std::string &config_file) {
+std::optional<RobotConfig> parse(const std::string &config_file) {
   // The parser reads the config from the parameters of a ROS node, as in the
   // ROS node (see mirte-telemetrix.cpp). This node is only used for that: it
   // does not spin and offers nothing to other nodes.
@@ -49,10 +50,16 @@ std::optional<OledConfig> parse(const std::string &config_file) {
     return {};
   }
 
+  RobotConfig robot;
+  auto powers = INA226Data::parse_all(parser, board);
+  if (!powers.empty()) {
+    robot.power = mirte_power::settings_from_config(powers.front());
+  }
+
   auto oleds = SSD1306Data::parse_all(parser, board);
   if (oleds.empty()) {
     std::cerr << "Config: no OLED in " << config_file << std::endl;
-    return {};
+    return robot;
   }
   auto &oled = oleds.front();
   if (oleds.size() > 1) {
@@ -63,7 +70,7 @@ std::optional<OledConfig> parse(const std::string &config_file) {
   if (oled.sda == 0xFF || oled.scl == 0xFF || oled.port == 0xFF) {
     std::cerr << "Config: could not find the pins of OLED " << oled.name
               << std::endl;
-    return {};
+    return robot;
   }
 
   OledConfig config;
@@ -80,19 +87,20 @@ std::optional<OledConfig> parse(const std::string &config_file) {
   }
   config.interval = std::chrono::milliseconds(
       (int)(oled.default_screen_script_update_time * 1000));
-  return config;
+  robot.oled = config;
+  return robot;
 }
 
 } // namespace
 
-std::optional<OledConfig> read_oled_config(const std::string &config_file) {
+std::optional<RobotConfig> read_robot_config(const std::string &config_file) {
   // No signal handlers from ROS: the daemon handles the signals itself.
   // No log files: they are not needed here.
   const char *argv[] = {"tmx_oled_tool", "--ros-args",
                         "--disable-external-lib-logs"};
   rclcpp::init(3, argv, rclcpp::InitOptions(),
                rclcpp::SignalHandlerOptions::None);
-  std::optional<OledConfig> config;
+  std::optional<RobotConfig> config;
   try {
     config = parse(config_file);
   } catch (const std::exception &e) {
@@ -101,10 +109,14 @@ std::optional<OledConfig> read_oled_config(const std::string &config_file) {
               << std::endl;
   }
   rclcpp::shutdown();
-  if (config) {
-    std::cout << "Config: OLED " << config->name << " on SDA=" << config->sda
-              << ", SCL=" << config->scl << ", Bus=" << config->bus
-              << (config->flip ? ", flipped" : "") << std::endl;
+  if (config && config->oled) {
+    auto &oled = *config->oled;
+    std::cout << "Config: OLED " << oled.name << " on SDA=" << oled.sda
+              << ", SCL=" << oled.scl << ", Bus=" << oled.bus
+              << (oled.flip ? ", flipped" : "") << std::endl;
+  }
+  if (config && config->power) {
+    std::cout << "Config: power watcher " << config->power->name << std::endl;
   }
   return config;
 }

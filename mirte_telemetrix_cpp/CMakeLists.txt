@@ -120,12 +120,14 @@ check_ipo_supported(RESULT supported OUTPUT error)
 
 # endif()
 
-# Reading the robot config (the yaml): the boards and the parsers. The OLED
-# status daemon (tmx_oled_tool) uses them too, so it reads the config the same
-# way as the ROS node.
+# Reading the robot config (the yaml): the boards and the parsers, and finding
+# the port of the MCU. The OLED status daemon (tmx_oled_tool) uses them too, so
+# it reads the config and picks the port the same way as the ROS node. Also the
+# power watcher (battery and shutdown button), which both use.
 add_library(
   ${PROJECT_NAME}_config STATIC
   src/util.cpp
+  src/mcu_port.cpp
   src/mirte-board.cpp
   src/boards/atmega328.cpp
   src/boards/pico.cpp
@@ -135,11 +137,14 @@ add_library(
   src/parsers/device_data.cpp
   src/parsers/modules/module_data.cpp
   src/parsers/modules/i2c_module_data.cpp
-  src/parsers/modules/ssd1306_data.cpp)
+  src/parsers/modules/ssd1306_data.cpp
+  src/parsers/modules/ina226_data.cpp
+  src/gpio_pin.cpp
+  src/power_watcher.cpp)
 ament_target_dependencies(${PROJECT_NAME}_config rclcpp rcpputils mirte_msgs
                           ament_index_cpp)
 target_link_libraries(${PROJECT_NAME}_config Boost::system tmx_cpp
-                      ${param_libs})
+                      ${param_libs} ${MIRTE_EXTRA_LIBS})
 
 add_executable(
   ${PROJECT_NAME}_node
@@ -148,7 +153,6 @@ add_executable(
   src/mirte-modules.cpp
   src/mirte-sensors.cpp
   src/device.cpp
-  src/gpio_pin.cpp
   src/actuators/servo_base.cpp
   src/actuators/servo/servo.cpp
   src/actuators/motor.cpp
@@ -164,7 +168,6 @@ add_executable(
   src/parsers/sensors/sonar_data.cpp
   src/parsers/sensors/keypad_data.cpp
   src/parsers/modules/adxl345_data.cpp
-  src/parsers/modules/ina226_data.cpp
   src/parsers/modules/as5600_data.cpp
   src/parsers/modules/hiwonder_data.cpp
   src/parsers/modules/hiwonder/hiwonder_servo_data.cpp
