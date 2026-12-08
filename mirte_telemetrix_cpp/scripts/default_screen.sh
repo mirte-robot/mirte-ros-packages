@@ -35,6 +35,11 @@ fi
 
 if [ "$1" = "last-words" ]; then
 	jobs=$(systemctl list-jobs --no-legend 2>/dev/null)
+	# Without systemd (e.g. the hard reboot of wifi-watchdog.sh): the kind that
+	# was written in /run/mirte/shutting_down
+	if ! echo "$jobs" | grep -qE "(reboot|poweroff|halt).target"; then
+		jobs="$(cat /run/mirte/shutting_down 2>/dev/null).target"
+	fi
 	reason=$(head -c 42 "$SHUTDOWN_REASON_FILE" 2>/dev/null) # 2 lines at most
 	if echo "$jobs" | grep -q "reboot.target"; then
 		echo "@logo"
