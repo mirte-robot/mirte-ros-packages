@@ -148,11 +148,10 @@ MirteArmHardwareInterface::export_state_interfaces() {
     state_interfaces.emplace_back(hardware_interface::StateInterface(
         info_.joints[i].name, hardware_interface::HW_IF_POSITION,
         &hw_states_[i]));
-    state_interfaces.emplace_back(
-        hardware_interface::StateInterface( // TODO: these are never set to
-                                            // anything
-            info_.joints[i].name, hardware_interface::HW_IF_VELOCITY,
-            &hw_states_velocities_[i]));
+    // The servos do not report a velocity, so this is always 0 (see read()).
+    state_interfaces.emplace_back(hardware_interface::StateInterface(
+        info_.joints[i].name, hardware_interface::HW_IF_VELOCITY,
+        &hw_states_velocities_[i]));
   }
 
   return state_interfaces;
@@ -180,6 +179,9 @@ MirteArmHardwareInterface::read(const rclcpp::Time &time,
     // servo position
     if (servo_data[joint_id].init) {
       hw_states_[joint_id] = servo_data[joint_id].data;
+      // The servos do not report a velocity. Report 0 instead of NaN, so
+      // controllers (and MoveIt) do not start from a NaN velocity.
+      hw_states_velocities_[joint_id] = 0.0;
       if (std::isnan(hw_commands_[joint_id])) {
         // to have reproducible behaviour, if control doesnt set a command, use
         // the current position.
