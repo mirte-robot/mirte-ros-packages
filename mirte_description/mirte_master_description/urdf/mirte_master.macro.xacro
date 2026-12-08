@@ -19,6 +19,10 @@
     left_sonar_link     rear left sonar, beam 30 degrees outward
     right_sonar_link    rear right sonar, beam 30 degrees outward
     imu_link            IMU, axes of the IMU board (REP-145)
+    gripper_tcp         tool frame of the gripper, between the fingertips at
+                        their end, x along the fingers (approach direction),
+                        y from finger to finger (closing direction); moves
+                        with wrist_joint (the end effector for MoveIt)
   This macro only adds the camera optical frames (z forward, x right, y down,
   REP-103), which are derived and not drawn in the CAD.
 

@@ -35,7 +35,7 @@
         <inertia ixx="0.000208031" ixy="8.44636e-16" ixz="5.329e-13" iyy="0.000208031" iyz="-1.32977e-12" izz="0.000317354" />
       </inertial>
       <visual>
-        <origin xyz="-2.218216074e-11 2.232780627e-11 0.1200009827" rpy="3.805824353e-10 -7.562807167e-11 0.5028069893" />
+        <origin xyz="-2.218216241e-11 2.232780726e-11 0.1200009827" rpy="3.805824536e-10 -7.562808608e-11 0.5028069893" />
         <geometry>
           <mesh filename="${mesh_path}/Mecanum_Wheel_dia_100_left.dae" />
         </geometry>
@@ -73,7 +73,7 @@
         <inertia ixx="0.000208101" ixy="2.26908e-16" ixz="8.72426e-13" iyy="0.000208101" iyz="-5.2657e-13" izz="0.000317377" />
       </inertial>
       <visual>
-        <origin xyz="3.476967957e-11 1.13090381e-11 -0.06500098133" rpy="-6.557648018e-10 -6.110958889e-10 3.036103949" />
+        <origin xyz="3.476967899e-11 1.130903791e-11 -0.06500098133" rpy="-6.557647398e-10 -6.110958568e-10 3.036103949" />
         <geometry>
           <mesh filename="${mesh_path}/Mecanum_Wheel_dia_100_right.dae" />
         </geometry>
@@ -87,9 +87,9 @@
     </link>
     <link name="${prefix}base_link">
       <inertial>
-        <origin xyz="0.00229343702 0.0007846586482 -0.02564829039" rpy="0 0 0" />
+        <origin xyz="0.002293436989 0.0007846586585 -0.02564829038" rpy="0 0 0" />
         <mass value="1.395511584" />
-        <inertia ixx="0.007440396445" ixy="1.597214886e-06" ixz="-0.0004142644384" iyy="0.0147250766" iyz="2.909255558e-05" izz="0.01858243255" />
+        <inertia ixx="0.007440396447" ixy="1.597216794e-06" ixz="-0.0004142644386" iyy="0.01472507661" iyz="2.909255529e-05" izz="0.01858243255" />
       </inertial>
       <visual>
         <origin xyz="0 0 0" rpy="0 0 0" />
@@ -144,9 +144,9 @@
     </link>
     <link name="${prefix}arm_assembly_1__linkages_4">
       <inertial>
-        <origin xyz="-3.918542616e-10 0.07945151378 0.02657196138" rpy="0 0 0" />
+        <origin xyz="-3.918542606e-10 0.07945151381 0.02657196138" rpy="0 0 0" />
         <mass value="0.09112159" />
-        <inertia ixx="0.0002088195265" ixy="-2.070643787e-12" ixz="3.223203783e-12" iyy="2.148806907e-05" iyz="4.094272065e-07" izz="0.0001990300778" />
+        <inertia ixx="0.0002088195266" ixy="-2.070643794e-12" ixz="3.223203782e-12" iyy="2.148806907e-05" iyz="4.094272024e-07" izz="0.0001990300779" />
       </inertial>
       <visual>
         <origin xyz="0 0 0" rpy="0 0 0" />
@@ -163,9 +163,9 @@
     </link>
     <link name="${prefix}arm_assembly_1__linkages_5">
       <inertial>
-        <origin xyz="0.0006906741474 0.03472633085 -0.01871965206" rpy="0 0 0" />
+        <origin xyz="0.0006906741491 0.03472633085 -0.01871965206" rpy="0 0 0" />
         <mass value="0.038845138" />
-        <inertia ixx="2.288736668e-05" ixy="-1.822231872e-06" ixz="8.235498704e-08" iyy="2.45314943e-05" iyz="-2.076795879e-07" izz="2.83888197e-05" />
+        <inertia ixx="2.288736668e-05" ixy="-1.822231872e-06" ixz="8.235498726e-08" iyy="2.45314943e-05" iyz="-2.076795891e-07" izz="2.83888197e-05" />
       </inertial>
       <visual>
         <origin xyz="0 0 0" rpy="0 0 0" />
@@ -182,9 +182,9 @@
     </link>
     <link name="${prefix}underactuated_girpper_assembly_1__geared_actuated_link_1">
       <inertial>
-        <origin xyz="-0.00466984907 0.009015512862 -0.02637051857" rpy="0 0 0" />
+        <origin xyz="-0.004670047608 0.01877225333 -0.0205981643" rpy="0 0 0" />
         <mass value="0.01092752" />
-        <inertia ixx="7.487645816e-06" ixy="6.851609257e-08" ixz="-2.032541818e-07" iyy="4.738960221e-06" iyz="1.836721143e-06" izz="2.925726638e-06" />
+        <inertia ixx="7.487642864e-06" ixy="1.438527956e-07" ixz="-1.591680037e-07" iyy="3.109352211e-06" iyz="1.916447014e-06" izz="4.555338599e-06" />
       </inertial>
       <visual>
         <origin xyz="0 0 0" rpy="0 0 0" />
@@ -201,9 +201,9 @@
     </link>
     <link name="${prefix}underactuated_girpper_assembly_1__geared_actuator_link_1">
       <inertial>
-        <origin xyz="-0.005681692111 0.007551938903 0.02296444814" rpy="0 0 0" />
+        <origin xyz="-0.005681523333 0.01607335879 0.01805676369" rpy="0 0 0" />
         <mass value="0.01264365" />
-        <inertia ixx="8.694892039e-06" ixy="-6.541789462e-08" ixz="1.170642279e-07" iyy="5.91579953e-06" iyz="-2.148968243e-06" izz="3.133281065e-06" />
+        <inertia ixx="8.694890747e-06" ixy="-1.344043802e-08" ixz="1.334098394e-07" iyy="3.904296453e-06" iyz="-2.483740864e-06" izz="5.144786442e-06" />
       </inertial>
       <visual>
         <origin xyz="0 0 0" rpy="0 0 0" />
@@ -220,9 +220,9 @@
     </link>
     <link name="${prefix}underactuated_girpper_assembly_1__left_right_tip_1">
       <inertial>
-        <origin xyz="0.0004166645371 0.01490190761 -0.009285514215" rpy="0 0 0" />
+        <origin xyz="0.0004168740084 0.008477271784 -0.01537606299" rpy="0 0 0" />
         <mass value="0.00529539" />
-        <inertia ixx="7.62913e-07" ixy="-3.34793e-08" ixz="4.14159e-09" iyy="2.02521e-07" iyz="-1.34064e-07" izz="6.46255e-07" />
+        <inertia ixx="7.62912e-07" ixy="-2.72132e-08" ixz="1.99526e-08" iyy="1.93962e-07" iyz="1.18749e-07" izz="6.54815e-07" />
       </inertial>
       <visual>
         <origin xyz="0 0 0" rpy="0 0 0" />
@@ -239,9 +239,9 @@
     </link>
     <link name="${prefix}underactuated_girpper_assembly_1__left_right_tip_2">
       <inertial>
-        <origin xyz="0.0004160212589 0.01481834425 0.009418324363" rpy="0 0 0" />
+        <origin xyz="0.0004158111844 0.008198713653 0.01552641071" rpy="0 0 0" />
         <mass value="0.00529539" />
-        <inertia ixx="7.62913e-07" ixy="-3.34501e-08" ixz="-4.43267e-09" iyy="2.00161e-07" iyz="1.30076e-07" izz="6.48614e-07" />
+        <inertia ixx="7.62915e-07" ixy="-2.68408e-08" ixz="-2.04322e-08" iyy="1.98392e-07" iyz="-1.2698e-07" izz="6.50382e-07" />
       </inertial>
       <visual>
         <origin xyz="0 0 0" rpy="0 0 0" />
@@ -258,9 +258,9 @@
     </link>
     <link name="${prefix}underactuated_girpper_assembly_1__link_1">
       <inertial>
-        <origin xyz="-0.006704441952 0.01309480107 -0.008502796345" rpy="0 0 0" />
+        <origin xyz="-0.006704743673 0.01561071515 0.000269976816" rpy="0 0 0" />
         <mass value="0.00256436" />
-        <inertia ixx="4.81751e-07" ixy="-2.51672e-08" ixz="1.63414e-08" iyy="1.6455e-07" iyz="2.01189e-07" izz="3.43769e-07" />
+        <inertia ixx="4.81752e-07" ixy="-2.9994e-08" ixz="-5.19053e-10" iyy="3.40481e-08" iyz="-7.62309e-09" izz="4.74271e-07" />
       </inertial>
       <visual>
         <origin xyz="0 0 0" rpy="0 0 0" />
@@ -277,32 +277,32 @@
     </link>
     <link name="${prefix}underactuated_girpper_assembly_1__link_2">
       <inertial>
-        <origin xyz="-0.006705034372 0.01294931477 0.008722308395" rpy="0 0 0" />
+        <origin xyz="-0.006704732895 0.01561299386 -4.338399329e-05" rpy="0 0 0" />
         <mass value="0.00256436" />
-        <inertia ixx="4.81754e-07" ixy="-2.48736e-08" ixz="-1.67545e-08" iyy="1.71397e-07" iyz="-2.04102e-07" izz="3.3692e-07" />
+        <inertia ixx="4.81752e-07" ixy="-2.99987e-08" ixz="8.30305e-11" iyy="3.39196e-08" iyz="1.21652e-09" izz="4.74399e-07" />
       </inertial>
       <visual>
-        <origin xyz="-2.608455119e-11 1.668758586e-10 2.070389424e-10" rpy="1.16866986 -2.094484593e-05 3.16439299e-05" />
+        <origin xyz="5.851771411e-11 -1.076153108e-10 -6.048518227e-12" rpy="-0.02007130497 -2.639148997e-09 -6.834250936e-07" />
         <geometry>
           <mesh filename="${mesh_path}/underactuated_girpper_assembly_1__link.dae" />
         </geometry>
       </visual>
       <collision>
-        <origin xyz="0 -3.540201118e-12 -5.377318382e-12" rpy="1.168669868 -2.093177098e-05 3.164900193e-05" />
+        <origin xyz="0 -4.579401094e-12 0" rpy="-0.02007130441 -6.924573375e-09 -6.90720843e-07" />
         <geometry>
           <mesh filename="${mesh_path}/underactuated_girpper_assembly_1__link.stl" />
         </geometry>
       </collision>
     </link>
     <joint name="${prefix}rear_left_wheel_joint" type="continuous">
-      <origin xyz="-0.08025247754 0.0374991088 -0.0630502372" rpy="1.57079 5.49765109e-10 -6.326589797e-06" />
+      <origin xyz="-0.08025247755 0.03749910881 -0.0630502372" rpy="1.57079 5.49765109e-10 -6.326589797e-06" />
       <parent link="${prefix}base_link" />
       <child link="${prefix}Mecanum_Wheel_dia_100_left_5" />
       <axis xyz="0 0 -1" />
       <limit effort="10" velocity="10" />
     </joint>
     <joint name="${prefix}shoulder_pan_joint" type="revolute">
-      <origin xyz="0.09000000004 -1.296955794e-07 0.06949999991" rpy="1.57079 1.201844022e-09 -6.326999982e-06" />
+      <origin xyz="0.09000000004 -1.296920843e-07 0.06949999991" rpy="1.57079 1.201844022e-09 -6.326999982e-06" />
       <parent link="${prefix}base_link" />
       <child link="${prefix}arm_assembly_1__Ring_bearing_1" />
       <axis xyz="0 1 0" />
@@ -330,7 +330,7 @@
       <limit lower="-1.5359" upper="1.9324" effort="1.18" velocity="5.2" />
     </joint>
     <joint name="${prefix}gripper_joint" type="revolute">
-      <origin xyz="0.01331820937 0.05344974747 -0.007100403713" rpy="-2.050619816e-10 4.10206857e-10 3.8469002e-10" />
+      <origin xyz="0.01331820938 0.05344974747 -0.007100403716" rpy="-2.050619816e-10 4.10206857e-10 3.8469002e-10" />
       <parent link="${prefix}arm_assembly_1__linkages_5" />
       <child link="${prefix}underactuated_girpper_assembly_1__geared_actuator_link_1" />
       <axis xyz="1 0 3.439e-05" />
@@ -345,7 +345,7 @@
       <mimic joint="${prefix}gripper_joint" multiplier="-1" offset="0" />
     </joint>
     <joint name="${prefix}gripper_rocker_r_joint" type="revolute">
-      <origin xyz="0.01331791703 0.07044974747 0.001399596282" rpy="-2.050619816e-10 4.10206857e-10 3.8469002e-10" />
+      <origin xyz="0.01331791703 0.07044974747 0.001399596279" rpy="-2.050619816e-10 4.10206857e-10 3.8469002e-10" />
       <parent link="${prefix}arm_assembly_1__linkages_5" />
       <child link="${prefix}underactuated_girpper_assembly_1__link_2" />
       <axis xyz="1 0 3.439e-05" />
@@ -353,7 +353,7 @@
       <mimic joint="${prefix}gripper_joint" multiplier="1.55319" offset="0" />
     </joint>
     <joint name="${prefix}gripper_rocker_l_joint" type="revolute">
-      <origin xyz="0.01331932713 0.07044974747 -0.03960040369" rpy="-2.050619816e-10 4.10206857e-10 3.8469002e-10" />
+      <origin xyz="0.01331932714 0.07044974747 -0.0396004037" rpy="-2.050619816e-10 4.10206857e-10 3.8469002e-10" />
       <parent link="${prefix}arm_assembly_1__linkages_5" />
       <child link="${prefix}underactuated_girpper_assembly_1__link_1" />
       <axis xyz="1 0 3.439e-05" />
@@ -361,7 +361,7 @@
       <mimic joint="${prefix}gripper_joint" multiplier="-1.5459" offset="0" />
     </joint>
     <joint name="${prefix}gripper_tip_r_joint" type="revolute">
-      <origin xyz="-0.005001518981 0.04732617949 0.0441662661" rpy="-5.677884535e-10 1.180791692e-10 -3.930883676e-10" />
+      <origin xyz="-0.005000745091 0.0610010601 0.02166344239" rpy="-4.322668381e-10 1.351499296e-12 3.073522221e-10" />
       <parent link="${prefix}underactuated_girpper_assembly_1__geared_actuator_link_1" />
       <child link="${prefix}underactuated_girpper_assembly_1__left_right_tip_1" />
       <axis xyz="-1 0 -3.439e-05" />
@@ -369,7 +369,7 @@
       <mimic joint="${prefix}gripper_joint" multiplier="0.182471" offset="0" />
     </joint>
     <joint name="${prefix}gripper_tip_l_joint" type="revolute">
-      <origin xyz="-0.004998498811 0.04780497502 -0.04364791971" rpy="-4.300508088e-10 3.629469029e-10 -2.770841666e-10" />
+      <origin xyz="-0.004999277872 0.06123366238 -0.02099731726" rpy="5.6818538e-11 1.03948845e-10 5.680574652e-10" />
       <parent link="${prefix}underactuated_girpper_assembly_1__geared_actuated_link_1" />
       <child link="${prefix}underactuated_girpper_assembly_1__left_right_tip_2" />
       <axis xyz="1 0 3.439e-05" />
@@ -377,21 +377,21 @@
       <mimic joint="${prefix}gripper_joint" multiplier="0.153046" offset="0" />
     </joint>
     <joint name="${prefix}front_left_wheel_joint" type="continuous">
-      <origin xyz="0.08026439336 0.03749809328 -0.06305023728" rpy="1.57079 5.49765109e-10 -6.326589797e-06" />
+      <origin xyz="0.08026439335 0.03749809326 -0.06305023728" rpy="1.57079 5.49765109e-10 -6.326589797e-06" />
       <parent link="${prefix}base_link" />
       <child link="${prefix}Mecanum_Wheel_dia_100_right_7" />
       <axis xyz="0 0 -1" />
       <limit effort="10" velocity="10" />
     </joint>
     <joint name="${prefix}rear_right_wheel_joint" type="continuous">
-      <origin xyz="-0.08025367959 -0.1524998912 -0.06304903511" rpy="1.57079 5.49765109e-10 -6.326589797e-06" />
+      <origin xyz="-0.0802536796 -0.1524998912 -0.06304903511" rpy="1.57079 5.49765109e-10 -6.326589797e-06" />
       <parent link="${prefix}base_link" />
       <child link="${prefix}Mecanum_Wheel_dia_100_right_10" />
       <axis xyz="0 0 -1" />
       <limit effort="10" velocity="10" />
     </joint>
     <joint name="${prefix}front_right_wheel_joint" type="continuous">
-      <origin xyz="0.08026353927 -0.09750090673 -0.0630493832" rpy="1.57079 5.49765109e-10 -6.326589797e-06" />
+      <origin xyz="0.08026353925 -0.09750090673 -0.06304938321" rpy="1.57079 5.49765109e-10 -6.326589797e-06" />
       <parent link="${prefix}base_link" />
       <child link="${prefix}Mecanum_Wheel_dia_100_left_6" />
       <axis xyz="0 0 -1" />
@@ -399,7 +399,7 @@
     </joint>
     <link name="${prefix}rgbd_camera_link" />
     <joint name="${prefix}dummy_joint_rgbd_camera_link" type="fixed">
-      <origin xyz="0.162529366 0.00299878823 -0.02900001907" rpy="-6.327e-06 5.49765109e-10 -6.326589797e-06" />
+      <origin xyz="0.1625293659 0.00299878823 -0.02900001907" rpy="-6.327e-06 5.49765109e-10 -6.326589797e-06" />
       <parent link="${prefix}base_link" />
       <child link="${prefix}rgbd_camera_link" />
     </joint>
@@ -411,7 +411,7 @@
     </joint>
     <link name="${prefix}left_sonar_link" />
     <joint name="${prefix}dummy_joint_left_sonar_link" type="fixed">
-      <origin xyz="-0.1409937541 0.08300067363 -0.03450052504" rpy="5.480055289e-06 3.162320769e-06 2.617987551" />
+      <origin xyz="-0.1409937543 0.08300067374 -0.03450052503" rpy="5.480055289e-06 3.162320769e-06 2.617987551" />
       <parent link="${prefix}base_link" />
       <child link="${prefix}left_sonar_link" />
     </joint>
@@ -423,15 +423,21 @@
     </joint>
     <link name="${prefix}lidar_link" />
     <joint name="${prefix}dummy_joint_lidar_link" type="fixed">
-      <origin xyz="-2.888593045e-06 6.329139788e-08 0.01" rpy="-6.327e-06 7.948857773e-10 -6.326589797e-06" />
+      <origin xyz="-2.888593097e-06 6.329148654e-08 0.01" rpy="-6.327e-06 7.948857773e-10 -6.326589797e-06" />
       <parent link="${prefix}base_link" />
       <child link="${prefix}lidar_link" />
     </joint>
     <link name="${prefix}right_sonar_link" />
     <joint name="${prefix}dummy_joint_right_sonar_link" type="fixed">
-      <origin xyz="-0.1409948044 -0.0829993263 -0.03449947481" rpy="5.479505524e-06 -3.16327299e-06 -2.618000205" />
+      <origin xyz="-0.1409948044 -0.08299932631 -0.03449947481" rpy="5.479505524e-06 -3.16327299e-06 -2.618000205" />
       <parent link="${prefix}base_link" />
       <child link="${prefix}right_sonar_link" />
+    </joint>
+    <link name="${prefix}gripper_tcp" />
+    <joint name="${prefix}dummy_joint_gripper_tcp" type="fixed">
+      <origin xyz="0.007997773538 0.140114726 -0.01852946982" rpy="-1.57083072 1.462387945e-10 1.570796327" />
+      <parent link="${prefix}arm_assembly_1__linkages_5" />
+      <child link="${prefix}gripper_tcp" />
     </joint>
   </xacro:macro>
 </robot>
