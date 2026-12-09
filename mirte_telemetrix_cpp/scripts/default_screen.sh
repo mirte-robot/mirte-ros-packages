@@ -217,7 +217,13 @@ ssid=$(iwgetid -r "$wifi_dev" 2>/dev/null)
 if [ "$wifi_type" = "AP" ]; then
 	echo "WiFi: <AP-mode>"
 elif [ -z "$ssid" ]; then
-	echo "WiFi: not connected"
+	# NetworkManager's own state: "connecting" only while it really tries a
+	# network (e.g. a known one at boot, before network_setup.sh starts the
+	# access point). Its states while trying are all "connecting (...)".
+	case $(nmcli -g GENERAL.STATE device show "$wifi_dev" 2>/dev/null) in
+	*connecting*) echo "WiFi: connecting..." ;;
+	*) echo "WiFi: not connected" ;;
+	esac
 else
 	# Signal in dBm, shown as 0-4 bars like on a phone
 	dbm=$(awk -v d="$wifi_dev:" '$1 == d {print int($4)}' /proc/net/wireless)
