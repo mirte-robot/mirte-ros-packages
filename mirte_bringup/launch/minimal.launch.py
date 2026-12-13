@@ -66,7 +66,11 @@ def generate_launch_description():
             ),
             IncludeLaunchDescription(
                 PathJoinSubstitution(
-                    [FindPackageShare("mirte_control"), "launch", "mirte.launch.py"]
+                    [
+                        FindPackageShare("mirte_base_control"),
+                        "launch",
+                        "mirte_pioneer_base.launch.py",
+                    ]
                 ),
                 launch_arguments={"frame_prefix": frame_prefix}.items(),
             ),

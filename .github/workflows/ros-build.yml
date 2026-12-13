@@ -58,7 +58,7 @@ jobs:
               if [[ "$not_all" == true ]]; then
                 rm ./sources.repos
                 # for all packages in list, check if they are in the last 2 commits
-                packages=("mirte_telemetrix_cpp" "mirte_bringup" "mirte_teleop" "mirte_description" "mirte_test" "mirte_master_description" "mirte_moveit_config" "mirte_master_arm_control" "mirte_master_base_control" "mirte_pioneer_control" "mirte_zenoh_setup" "mirte_fastdds_discovery_setup" )
+                packages=("mirte_telemetrix_cpp" "mirte_bringup" "mirte_teleop" "mirte_description" "mirte_test" "mirte_master_description" "mirte_moveit_config" "mirte_arm_control" "mirte_base_control" "mirte_zenoh_setup" "mirte_fastdds_discovery_setup" )
                 skip_packages=""
                 for package in "${packages[@]}"; do
                   if git log -n 2 --name-only --oneline | grep -q "$package"; then

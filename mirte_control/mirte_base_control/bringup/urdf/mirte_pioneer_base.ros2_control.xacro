@@ -1,0 +1,45 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!--
+    ros2_control description of the MIRTE Pioneer base, using
+    mirte_base_control/MirteBaseHardwareInterface (the same interface as the MIRTE Master base).
+
+    All hardware settings, including the motor name per wheel joint, are read from
+    hw_config_file (default: config/mirte_pioneer_base_hardware.yaml). The web interface
+    edits the motor names in that file.
+  -->
+  <xacro:macro name="mirte_pioneer_base_ros2_control"
+               params="prefix:='' hw_config_file:='$(find mirte_base_control)/config/mirte_pioneer_base_hardware.yaml'">
+
+    <xacro:property name="hw" value="${xacro.load_yaml(hw_config_file)}"/>
+
+    <xacro:macro name="mirte_pioneer_wheel_ros2_control" params="joint">
+      <joint name="${prefix}${joint}">
+        <param name="motor">${hw['motors'][joint]}</param>
+        <command_interface name="velocity" />
+        <state_interface name="position" />
+        <state_interface name="velocity" />
+      </joint>
+    </xacro:macro>
+
+    <ros2_control name="mirte_base" type="system">
+      <hardware>
+        <plugin>mirte_base_control/MirteBaseHardwareInterface</plugin>
+        <param name="use_single_update">${hw['use_single_update']}</param>
+        <param name="use_topic_update">${hw['use_topic_update']}</param>
+        <param name="separate_update_format">${hw['separate_update_format']}</param>
+        <param name="use_encoders">${hw['use_encoders']}</param>
+        <param name="encoder_topic_format">${hw['encoder_topic_format']}</param>
+        <param name="max_wheel_speed">${hw['max_wheel_speed']}</param>
+        <param name="cmd_vel_deadzone">${hw['cmd_vel_deadzone']}</param>
+        <param name="cmd_vel_update_deadzone">${hw['cmd_vel_update_deadzone']}</param>
+        <param name="pid_controller">${hw['pid_controller']}</param>
+      </hardware>
+      <xacro:mirte_pioneer_wheel_ros2_control joint="left_wheel_joint"/>
+      <xacro:mirte_pioneer_wheel_ros2_control joint="right_wheel_joint"/>
+    </ros2_control>
+
+  </xacro:macro>
+
+</robot>

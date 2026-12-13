@@ -30,7 +30,7 @@ def generate_launch_description():
                     FindPackageShare("mirte_base_control"),
                     "bringup",
                     "config",
-                    "mirte_base_control.yaml",
+                    "mirte_master_base_control.yaml",
                 ]
             ),
         ),
@@ -38,7 +38,7 @@ def generate_launch_description():
             "arm_control_config_file",
             default_value=PathJoinSubstitution(
                 [
-                    FindPackageShare("mirte_master_arm_control"),
+                    FindPackageShare("mirte_arm_control"),
                     "config",
                     "mirte_master_arm_control.yaml",
                 ]

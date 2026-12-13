@@ -45,6 +45,10 @@
           rx: 0
           tx: 1
         servos:
+          # Joint directions follow mirte_master_description (generated from the CAD
+          # model). Positive pitch (shoulder_lift, elbow, wrist) tips the arm forward
+          # and down (axis +y in base_link), shoulder_pan turns counter-clockwise seen
+          # from above (axis +z). The pitch servos are mounted the other way, hence invert.
           shoulder_pan:
             id: 2
             home_out: 12000
@@ -56,19 +60,19 @@
             home_out: 11450
             min_angle_out: 2832
             max_angle_out: 20000
-            invert: false
+            invert: true
           elbow:
             id: 4
             home_out: 11750
             min_angle_out: 120
             max_angle_out: 21000
-            invert: false
+            invert: true
           wrist:
             id: 5
             home_out: 12200
             min_angle_out: 1128
             max_angle_out: 21000
-            invert: false
+            invert: true
           gripper:
             id: 6
             home_out: 10524
@@ -84,7 +88,9 @@
         max_current: 5.0
         max_voltage: 15.0
         turn_off_time: 200.0 # shutdown service will let it know that it should turn it off when usb power is lost.
-        power_low_time: 20.0
+        power_low_time: 20.0 # seconds below shutdown_percentage before shutting down
+        shutdown_percentage: 5.0 # see mirte_power_check.sh in mirte-install-scripts
+        warning_percentage: 10.0 # warn every 5 minutes below this percentage
         percentage_led_pin: GPIO4_B4 # 12 = B4, left-most led on usb switcher pcb
         shutdown_switch_in_pin: GP27
         shutdown_relay_pin: GP28
@@ -141,14 +147,14 @@
       rear_left:
         name: rear_left
         device: mirte
-        frame_id: rear_left_sonar
+        frame_id: left_sonar_link
         pins:
           trigger: 4
           echo: 4
       rear_right:
         name: rear_right
         device: mirte
-        frame_id: rear_right_sonar
+        frame_id: right_sonar_link
         pins:
           trigger: 5
           echo: 5

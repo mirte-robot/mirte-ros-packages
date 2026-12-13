@@ -459,8 +459,8 @@ class HWNode(Node):
 
     def enable_arm_control(self, enable):
         return self.call_enable_service(
-            enable, "/enable_ros2_arm_control"
-        ) and self.call_enable_service(enable, "/enable_ros2_gripper_control")
+            enable, "/mirte_arm_control/set_enabled"
+        ) and self.call_enable_service(enable, "/mirte_gripper_control/set_enabled")
 
     def check_servos(self):
         # check if servos are connected
@@ -565,8 +565,8 @@ class HWNode(Node):
             self.ok = False
             return
 
-        # publish to /mirte_master_arm_controller/joint_trajectory
-        arm_cmd_topic = "/mirte_master_arm_controller/joint_trajectory"
+        # publish to /mirte_arm_controller/joint_trajectory
+        arm_cmd_topic = "/mirte_arm_controller/joint_trajectory"
         # check if topic exists
         if arm_cmd_topic not in self.all_topics:
             self.get_logger().error("Topic %s does not exist" % arm_cmd_topic)
@@ -578,7 +578,7 @@ class HWNode(Node):
             self.get_logger().error("Topic %s is not callable" % arm_cmd_topic)
             self.ok = False
             return
-        # ros2 topic pub --once /mirte_master_arm_controller/joint_trajectory trajectory_msgs/msg/JointTrajectory "{joint_names: ['shoulder_pan_joint', 'shoulder_lift_joint', 'elbow_joint', 'wrist_joint'], points: [{positions: [0.0, 0.0, 0.0, 0.0], time_from_start:{ sec: 3, nanosec: 0}}]}"
+        # ros2 topic pub --once /mirte_arm_controller/joint_trajectory trajectory_msgs/msg/JointTrajectory "{joint_names: ['shoulder_pan_joint', 'shoulder_lift_joint', 'elbow_joint', 'wrist_joint'], points: [{positions: [0.0, 0.0, 0.0, 0.0], time_from_start:{ sec: 3, nanosec: 0}}]}"
 
         traj = JointTrajectory()
         traj.joint_names = [
@@ -593,7 +593,7 @@ class HWNode(Node):
         point.time_from_start.sec = 3
         point.time_from_start.nanosec = 0
         traj.points.append(point)
-        # publish to /mirte_master_arm_controller/joint_trajectory
+        # publish to /mirte_arm_controller/joint_trajectory
         count = client.get_subscription_count()
         print("count", count)
         client.publish(traj)

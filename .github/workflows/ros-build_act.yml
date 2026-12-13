@@ -56,7 +56,7 @@ jobs:
               rm -rf ./src
                 rm ./sources.repos
                 # for all packages in list, check if they are in the last 2 commits
-                packages=("mirte_telemetrix_cpp" "mirte_bringup" "mirte_teleop" "mirte_description" "mirte_moveit_config" "mirte_master_arm_control" "mirte_master_base_control" "mirte_pioneer_control")
+                packages=("mirte_telemetrix_cpp" "mirte_bringup" "mirte_teleop" "mirte_description" "mirte_moveit_config" "mirte_arm_control" "mirte_base_control")
                 skip_packages=""
                 for package in "${packages[@]}"; do
                   if "${{ github.event.inputs.pkg_name }}" == "$package"; then

@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<!-- MIRTE Pioneer: differential drive base with its ros2_control description -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="mirte_pioneer">
+  <xacro:arg name="prefix" default="" />
+  <xacro:arg name="hw_config_file" default="$(find mirte_base_control)/config/mirte_pioneer_base_hardware.yaml" />
+
+  <xacro:include filename="$(find mirte_base_control)/urdf/mirte_pioneer_base_description.xacro" />
+
+  <!-- Import Rviz colors -->
+  <xacro:include filename="$(find mirte_base_control)/urdf/mirte_pioneer_base.materials.xacro" />
+
+  <xacro:include filename="$(find mirte_base_control)/urdf/mirte_pioneer_base.ros2_control.xacro" />
+
+  <xacro:mirte_pioneer_base prefix="$(arg prefix)" />
+
+  <xacro:mirte_pioneer_base_ros2_control prefix="$(arg prefix)" hw_config_file="$(arg hw_config_file)" />
+
+</robot>

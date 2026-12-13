@@ -30,7 +30,15 @@ mirte_telemetrix_cpp_ina226:
         power_low_time:
           type: double
           default_value: 1.0
-          description: "Time in seconds the voltage must be below min_voltage to trigger a power dip"
+          description: "Time in seconds the battery must be below shutdown_percentage before the robot shuts down (a short dip, e.g. when the motors start, does not count)"
+        shutdown_percentage:
+          type: double
+          default_value: 5.0
+          description: "Shut the robot down when the battery is below this percentage for power_low_time seconds (see mirte_power_check.sh in mirte-install-scripts)"
+        warning_percentage:
+          type: double
+          default_value: 10.0
+          description: "Warn every 5 minutes when the battery is below this percentage for power_low_time seconds (see mirte_power_check.sh in mirte-install-scripts)"
         use_percentage_led:
           type: bool
           default_value: true

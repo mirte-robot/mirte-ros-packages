@@ -44,7 +44,7 @@ class MirteMasterArm(Node):
             SetServoAngle, "/io/servo/hiwonder/wrist/set_angle"
         )
         self.gripper_action_client = ActionClient(
-            self, GripperCommand, "/mirte_master_gripper_controller/gripper_cmd"
+            self, GripperCommand, "/mirte_gripper_controller/gripper_cmd"
         )
 
         self.prev_open_button = 0

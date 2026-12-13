@@ -1,0 +1,8 @@
+---
+separate_update_format: "/io/motor/%s/speed" # use %s for motor name. Only used when use_single_update is false (topic: motor/<name>/speed, service: motor/<name>/set_speed)
+single_update_name: "/io/set_multiple_motor_speeds"
+use_topic_update: true
+use_single_update: true
+cmd_vel_deadzone: 10  # in %, lower than that, send 0, to prevent motor burning out when not moving
+cmd_vel_update_deadzone: 1 # only send update if cmd_vel changes by this much, in %, if 0, always send updates. (1: only on change)
+encoder_topic_format: "/io/encoder/%s/rad" # use %s for encoder name

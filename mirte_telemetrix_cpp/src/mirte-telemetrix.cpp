@@ -17,6 +17,8 @@
 #include "mirte_telemetrix_cpp/mirte-sensors.hpp"   // for Mirte_Sensors
 #include "mirte_telemetrix_cpp/parsers/parsers.hpp" // for Parser
 #include "mirte_telemetrix_cpp/util.hpp"
+#include <mirte_telemetrix_cpp/last_words.hpp> // remember_mcu_port
+#include <mirte_telemetrix_cpp/mcu_port.hpp>
 #include <mirte_telemetrix_cpp/mirte-telemetrix.hpp>
 #include <mirte_telemetrix_cpp/telemetrix_parameters.hpp> // auto-generated parameter file from telemetrix_parameters.yaml
 NodeData node_data;
@@ -62,9 +64,18 @@ TelemetrixNode::TelemetrixNode(const rclcpp::NodeOptions &options)
 }
 
 TelemetrixNode::~TelemetrixNode() {
-  if (tmx) {
-    tmx->stop();
+  if (modules) {
+    // e.g. the OLED leaves its last words, before the MCU is reset
+    for (auto &module : modules->modules) {
+      module->stop();
+    }
   }
+  if (tmx) {
+    tmx->stop(); // also resets the MCU (RESET_BOARD)
+  }
+  // The global node_data also holds the ROS node and tmx: release them now,
+  // not at program exit, when ROS itself is already gone.
+  node_data = NodeData{};
 }
 
 bool TelemetrixNode::start() {
@@ -72,7 +83,8 @@ bool TelemetrixNode::start() {
 
   auto parser = std::make_shared<Parser>(node_);
 
-  std::shared_ptr<tmx_cpp::TMX> tmx;
+  // Note: tmx is the member (this->tmx), so that the destructor can stop it.
+  std::string mcu_port;
   // rclcpp::spin(node_);
   if (parser->params_object.device.mirte.port != "") {
     auto port = parser->params_object.device.mirte.port;
@@ -83,24 +95,24 @@ bool TelemetrixNode::start() {
       return false;
     }
     tmx = std::make_shared<tmx_cpp::TMX>([&]() { rclcpp::shutdown(); }, port);
+    mcu_port = port;
   } else {
     std::cout << "No port specified, searching for available ports"
               << std::endl;
 
-    auto ports = tmx_cpp::TMX::get_available_ports();
+    // The most likely MCU first (see mcu_port.hpp), and stop at the first one
+    // that answers: then the other ports (e.g. a lidar) get no messages.
+    auto ports = mirte_mcu_port::mcu_ports();
     decltype(ports) available_ports;
 
     for (auto &port : ports) {
-      // maybe move this to a function in tmx
       std::cout << "try " << port.port_name << std::endl;
-      if (!tmx_cpp::TMX::is_accepted_port(port)) {
-        continue;
-      }
       if (!tmx_cpp::TMX::check_port(port.port_name)) {
         continue;
       }
       std::cout << "found " << port.port_name << std::endl;
       available_ports.push_back(port);
+      break;
     }
     if (available_ports.size() == 0) {
       std::cout << "No ports available" << std::endl;
@@ -108,10 +120,6 @@ bool TelemetrixNode::start() {
       // rclcpp::spin(s_node);
       rclcpp::shutdown();
       return false;
-    }
-    if (available_ports.size() > 1) {
-      std::cout << "More than one port available, picking the first one"
-                << std::endl;
     }
 
     if (false) {
@@ -146,7 +154,10 @@ bool TelemetrixNode::start() {
     tmx = std::make_shared<tmx_cpp::TMX>([&]() { rclcpp::shutdown(); },
                                          available_ports[0].port_name);
     std::cout << "Using port: " << available_ports[0].port_name << std::endl;
+    mcu_port = available_ports[0].port_name;
   }
+  // For the final stage of the OLED last words, see last_words.hpp.
+  mirte_last_words::remember_mcu_port(mcu_port);
   tmx->sendMessage(tmx_cpp::MESSAGE_TYPE::GET_PICO_UNIQUE_ID, {});
   tmx->setScanDelay(1000 / parser->get_frequency());
 

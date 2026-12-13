@@ -1,0 +1,9 @@
+<library path="mirte_arm_control">
+  <class name="mirte_arm_control/MirteArmHardwareInterface"
+         type="mirte_arm_control::MirteArmHardwareInterface"
+         base_class_type="hardware_interface::SystemInterface">
+    <description>
+      TODO: Add description
+    </description>
+  </class>
+</library>
