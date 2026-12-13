@@ -22,7 +22,7 @@ repositories:
   orbbecsdk_ros2:
     type: git
     url: https://github.com/orbbec/OrbbecSDK_ROS2.git
-    version: main # v2-main requires firmware update for the astra mini pro, not yet decided on how to
+    version: v2-main # Astra Mini Pro requires firmware 2.0.03; upgrade: https://github.com/orbbec/OrbbecFirmware/releases/tag/Astra-Mini-Pro
   teleop_twist_keyboard:
     type: git
     url: https://github.com/arendjan/teleop_twist_keyboard.git
