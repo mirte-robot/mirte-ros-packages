@@ -3,7 +3,7 @@ import os
 from ament_index_python import get_package_share_directory
 
 from launch import LaunchDescription
-from launch.actions import IncludeLaunchDescription, DeclareLaunchArgument, GroupAction
+from launch.actions import IncludeLaunchDescription, DeclareLaunchArgument, GroupAction, LogInfo
 from launch.substitutions import (
     PathJoinSubstitution,
     LaunchConfiguration,
@@ -265,6 +265,14 @@ def generate_launch_description():
     elif "astra_mini_pro" in astra_devices:
         depth_cam = GroupAction(
             actions=[
+                LogInfo(
+                    msg=(
+                        "Astra Mini Pro: this MIRTE image requires camera firmware 2.0.03. "
+                        "If the driver reports 'No device found', check whether the camera "
+                        "needs a firmware upgrade. Instructions and downloads: "
+                        "https://github.com/orbbec/OrbbecFirmware/releases/tag/Astra-Mini-Pro"
+                    )
+                ),
                 IncludeLaunchDescription(
                     PythonLaunchDescriptionSource(
                         [
