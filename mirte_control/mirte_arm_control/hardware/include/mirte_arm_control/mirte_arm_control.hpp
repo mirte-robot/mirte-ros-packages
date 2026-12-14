@@ -14,7 +14,7 @@
 
 // ROS
 #include <mirte_msgs/msg/servo_position.hpp>
-#include <mirte_msgs/srv/set_servo_angle_with_time.hpp>
+#include <mirte_msgs/msg/set_angle_multiple.hpp>
 #include <rclcpp/rclcpp.hpp>
 #include <std_srvs/srv/empty.hpp>
 #include <std_srvs/srv/set_bool.hpp>
@@ -128,12 +128,15 @@ private:
   std::shared_ptr<rclcpp::Service<std_srvs::srv::Empty>> start_srv_;
   std::shared_ptr<rclcpp::Service<std_srvs::srv::Empty>> stop_srv_;
 
-  bool use_single_client = true;
-  std::vector<
-      std::shared_ptr<rclcpp::Client<mirte_msgs::srv::SetServoAngleWithTime>>>
-      service_clients;
-  std::vector<std::shared_ptr<mirte_msgs::srv::SetServoAngleWithTime::Request>>
-      service_requests;
+  // Names of the servos (joint name without "_joint"), as used by telemetrix
+  std::vector<std::string> servo_names;
+  // All servo commands of one control cycle are sent in one message, so
+  // telemetrix sends them to the MCU in one command.
+  rclcpp::Publisher<mirte_msgs::msg::SetAngleMultiple>::SharedPtr
+      servo_angles_pub;
+  mirte_msgs::msg::SetAngleMultiple servo_angles_msg;
+  // Commands to stop a possibly stuck servo (sent with their own time)
+  mirte_msgs::msg::SetAngleMultiple servo_stuck_msg;
 
   rclcpp::Service<std_srvs::srv::SetBool>::SharedPtr enable_arm_service;
   bool enable = true;
@@ -142,14 +145,7 @@ private:
   ServoPositionCallback(std::shared_ptr<mirte_msgs::msg::ServoPosition> msg,
                         int joint);
 
-  // Thread and function to restart service clients when the service server has
-  // restarted
-  void init_service_clients();
-  std::mutex service_clients_mutex;
-
-  std::vector<
-      std::shared_ptr<rclcpp::Client<mirte_msgs::srv::SetServoAngleWithTime>>>
-      set_servo_angle_service_clients;
+  std::mutex servo_angles_mutex;
 
   rclcpp::Logger get_logger() const { return *logger_; }
 
@@ -162,6 +158,7 @@ private:
   double servo_update_dead_band_ = 0.05; // radians, 2.9 degrees
   double servo_moved_dead_band_ = 0.05;  // radians, 2.9 degrees
   double servo_target_time_ = 0.15;     // seconds, at least one control period
+  double servo_lookahead_ = 0.0;        // seconds, 0 = no feedforward
 
   // Objects for logging
   std::shared_ptr<rclcpp::Logger> logger_;
@@ -170,11 +167,15 @@ private:
   // Store the command for the simulated robot
   std::vector<double> hw_states_velocities_;
   std::vector<double> hw_commands_;
+  // Optional velocity command per joint (NaN when not used)
+  std::vector<double> hw_velocity_commands_;
   std::vector<double> hw_states_;
   std::shared_ptr<ParamListener> param_listener_;
   Params params_;
 
   bool connectServices();
+  void add_servo_angle(mirte_msgs::msg::SetAngleMultiple &msg, int i,
+                       double angle);
 
   void updateParams(Params params);
   void set_servo(int i, const rclcpp::Time &time,

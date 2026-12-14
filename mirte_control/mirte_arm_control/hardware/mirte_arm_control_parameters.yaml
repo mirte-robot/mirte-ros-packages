@@ -9,6 +9,11 @@ mirte_arm_control:
     default_value: 0.15, # seconds
     description: "Time (in seconds) the servo gets to reach each command. Make this a bit longer than the control period (eg. 1.5x), so the servo keeps moving between commands. Values below the control period are raised to the control period.",
   }
+  servo_lookahead: {
+    type: double,
+    default_value: 0.0, # seconds, 0 = off
+    description: "Feedforward. The servo is sent the point of the trajectory this many seconds ahead (position + velocity x servo_lookahead), to make up for the delay between a command and the servo moving (about 0.1 s plus one control period). Needs the velocity command interface on the joint and a controller that writes it (JointTrajectoryController with command_interfaces position and velocity). 0 sends the position as is.",
+  }
   servo_moved_dead_band: {
     type: double,
     default_value: 0.05, # radians, 2.9 degrees

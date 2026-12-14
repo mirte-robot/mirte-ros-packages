@@ -19,8 +19,11 @@
       - elbow_joint
       - wrist_joint
 
+    # position, plus the planned velocity as feedforward (used by the hardware
+    # interface when servo_lookahead > 0)
     command_interfaces:
       - position
+      - velocity
 
     state_interfaces:
       - position
@@ -47,6 +50,7 @@
     servo_target_time: 0.15  # seconds, about 1.5x the control period (update_rate)
     servo_update_dead_band: 0.005  # radians, about one servo step
     servo_moved_dead_band: 0.05  # radians
+    servo_lookahead: 0.0  # seconds, feedforward: send the trajectory point this far ahead (0 = off)
     
     # when using other control methods, set to false to disable ros2_control by default. 
     # During runtime, call the /mirte_{arm/gripper}_control/set_enabled service to enable/disable.
