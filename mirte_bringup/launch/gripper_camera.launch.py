@@ -63,6 +63,10 @@ def generate_launch_description():
                     if gripper_count > 0
                     else "gripper_camera"
                 ),
+                # The camera sometimes does not deliver a frame in time when it
+                # restarts (lazy publishing) and the node exits: start it again.
+                respawn=True,
+                respawn_delay=2.0,
                 parameters=[params],
             )
         )

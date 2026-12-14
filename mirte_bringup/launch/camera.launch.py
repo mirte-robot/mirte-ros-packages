@@ -33,10 +33,13 @@ def generate_launch_description():
             name="web_video_server",
             parameters=[
                 {
-                    "default_transport": "theora",
+                    # raw: theora only works for the first viewer (later viewers miss
+                    # its header packets and get no image).
+                    "default_transport": "raw",
                     "port": 8181,
                     "default_stream_type": "ros_compressed",
-                    "address": "localhost",  # Nginx will proxy it on /ros-video/
+                    # IPv4: nginx proxies it on /ros-video/ to 127.0.0.1
+                    "address": "127.0.0.1",
                 }
             ],
         ),
@@ -58,6 +61,10 @@ def generate_launch_description():
                 executable="usb_cam_node_exe",
                 name=device_name,
                 namespace=device_name,
+                # The camera sometimes does not deliver a frame in time when it
+                # restarts (lazy publishing) and the node exits: start it again.
+                respawn=True,
+                respawn_delay=2.0,
                 parameters=[
                     {
                         "pixel_format": "yuyv2rgb",

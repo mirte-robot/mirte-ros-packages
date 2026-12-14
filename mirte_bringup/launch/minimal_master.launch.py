@@ -229,10 +229,13 @@ def generate_launch_description():
         executable="web_video_server",
         parameters=[
             {
-                "default_transport": "theora",
+                # raw: theora only works for the first viewer (later viewers miss
+                # its header packets and get no image).
+                "default_transport": "raw",
                 "port": 8181,
                 "default_stream_type": "ros_compressed",
-                "address": "localhost",  # Nginx will proxy it on /ros-video/
+                # IPv4: nginx proxies it on /ros-video/ to 127.0.0.1
+                "address": "127.0.0.1",
             }
         ],
         output="screen",
