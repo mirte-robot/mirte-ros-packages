@@ -78,7 +78,7 @@
             home_out: 10524
             min_angle_out: 6168
             max_angle_out: 14224
-            invert: false
+            invert: true  # gripper_joint < 0 closes, as in mirte_master_description
       power_watcher:
         device: mirte
         type: INA226
