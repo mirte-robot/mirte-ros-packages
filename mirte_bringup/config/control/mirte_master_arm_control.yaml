@@ -47,10 +47,10 @@
 
 /**/mirte_arm_control: # Settings for arm interface, others are not read
   ros__parameters: # default settings
-    servo_target_time: 0.15  # seconds, about 1.5x the control period (update_rate)
+    servo_target_time: 0.1  # seconds, equal to the control period (update_rate); longer is less smooth
     servo_update_dead_band: 0.005  # radians, about one servo step
     servo_moved_dead_band: 0.05  # radians
-    servo_lookahead: 0.0  # seconds, feedforward: send the trajectory point this far ahead (0 = off)
+    servo_lookahead: 0.2  # seconds, feedforward: send the trajectory point this far ahead (0 = off); about the servo delay (0.1 s) + one control period
     
     # when using other control methods, set to false to disable ros2_control by default. 
     # During runtime, call the /mirte_{arm/gripper}_control/set_enabled service to enable/disable.

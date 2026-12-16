@@ -6,8 +6,8 @@ mirte_arm_control:
   }
   servo_target_time: {
     type: double,
-    default_value: 0.15, # seconds
-    description: "Time (in seconds) the servo gets to reach each command. Make this a bit longer than the control period (eg. 1.5x), so the servo keeps moving between commands. Values below the control period are raised to the control period.",
+    default_value: 0.1, # seconds
+    description: "Time (in seconds) the servo gets to reach each command. Set this equal to the control period: the next command arrives just as the servo reaches the previous one. Longer makes the motion less smooth and adds delay. Values below the control period are raised to the control period.",
   }
   servo_lookahead: {
     type: double,
