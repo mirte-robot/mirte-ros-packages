@@ -28,7 +28,7 @@
         <joint name="wrist_joint" value="0"/>
     </group_state>
     <group_state name="close" group="mirte_gripper">
-        <joint name="gripper_joint" value="0"/>
+        <joint name="gripper_joint" value="-0.38"/>
     </group_state>
     <group_state name="open" group="mirte_gripper">
         <joint name="gripper_joint" value="0.349"/>
