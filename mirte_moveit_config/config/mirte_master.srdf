@@ -12,12 +12,9 @@
     <group name="mirte_arm">
         <chain base_link="base_link" tip_link="gripper_tcp"/>
     </group>
+    <!-- Only the driven joint: the mimic joints (rocker, tip, follower) follow it. Listing them made the close
+         goal unreachable, because at -0.38 they exceed their own URDF limits (CAD export: limits do not match the mimic ratios). -->
     <group name="mirte_gripper">
-        <joint name="gripper_gear_follower_joint"/>
-        <joint name="gripper_rocker_l_joint"/>
-        <joint name="gripper_rocker_r_joint"/>
-        <joint name="gripper_tip_r_joint"/>
-        <joint name="gripper_tip_l_joint"/>
         <joint name="gripper_joint"/>
     </group>
     <!--GROUP STATES: Purpose: Define a named state for a particular group, in terms of joint values. This is useful to define states like 'folded arms'-->
