@@ -1,0 +1,70 @@
+# OMPL motion planning for the MIRTE Master.
+#
+# Without this file MoveItConfigsBuilder falls back to the default of
+# moveit_configs_utils (default_configs/ompl_planning.yaml): only the plugin and
+# the request adapters below, no planners, so OMPL silently uses RRTConnect for
+# every group. This file makes that choice explicit and lists a few other
+# planners you can pick in RViz (MotionPlanning > Context) or with
+# set_planner_id(), to compare them.
+#
+# RRTConnect suits the arm: few joints (4) and mostly open space, so it finds a
+# path fast; MoveIt then shortens the path and AddTimeOptimalParameterization
+# turns it into a smooth trajectory within joint_limits.yaml. Its paths are
+# random, so not always the most direct: if that matters, try RRTstar or
+# BiTRRT, which keep improving the path until allowed_planning_time is used up.
+
+# Same as the moveit_configs_utils default
+planning_plugin: ompl_interface/OMPLPlanner
+start_state_max_bounds_error: 0.1
+jiggle_fraction: 0.05
+request_adapters: >-
+    default_planner_request_adapters/AddTimeOptimalParameterization
+    default_planner_request_adapters/ResolveConstraintFrames
+    default_planner_request_adapters/FixWorkspaceBounds
+    default_planner_request_adapters/FixStartStateBounds
+    default_planner_request_adapters/FixStartStateCollision
+    default_planner_request_adapters/FixStartStatePathConstraints
+
+# Planners that can be chosen (OMPL defaults for their settings; range 0.0 = let OMPL choose)
+planner_configs:
+  RRTConnectkConfigDefault:
+    type: geometric::RRTConnect
+    range: 0.0  # max motion added to the tree per step
+  RRTkConfigDefault:
+    type: geometric::RRT
+    range: 0.0
+    goal_bias: 0.05  # chance of growing towards the goal
+  RRTstarkConfigDefault:
+    type: geometric::RRTstar
+    range: 0.0
+    goal_bias: 0.05
+    delay_collision_checking: 1
+  BiTRRTkConfigDefault:
+    type: geometric::BiTRRT
+    range: 0.0
+    temp_change_factor: 0.1
+    init_temperature: 100.0
+    frountier_threshold: 0.0  # (sic, OMPL spelling)
+    frountierNodeRatio: 0.1
+    cost_threshold: 1.0e+300
+  PRMkConfigDefault:
+    type: geometric::PRM
+    max_nearest_neighbors: 10
+  PRMstarkConfigDefault:
+    type: geometric::PRMstar
+
+# Per planning group (see mirte_master.srdf): the default planner and the choices
+mirte_arm:
+  default_planner_config: RRTConnectkConfigDefault
+  planner_configs:
+    - RRTConnectkConfigDefault
+    - RRTkConfigDefault
+    - RRTstarkConfigDefault
+    - BiTRRTkConfigDefault
+    - PRMkConfigDefault
+    - PRMstarkConfigDefault
+
+mirte_gripper:
+  default_planner_config: RRTConnectkConfigDefault
+  planner_configs:
+    - RRTConnectkConfigDefault
