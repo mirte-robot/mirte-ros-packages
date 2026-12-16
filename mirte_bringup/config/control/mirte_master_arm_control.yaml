@@ -11,6 +11,16 @@
     mirte_gripper_controller:
       type: position_controllers/GripperActionController
 
+    # Simplest arm controller: send 4 joint positions (std_msgs/Float64MultiArray on
+    # /mirte_arm_position_controller/commands) and the arm goes there, no trajectory.
+    # Used by MoveIt Servo and for direct commands. Loaded inactive: it claims the same
+    # position interfaces as mirte_arm_controller, so only one of them can be active.
+    # MoveIt (Ros2ControlManager) switches back to mirte_arm_controller when it executes
+    # a plan; switch by hand with
+    #   ros2 control switch_controllers --activate mirte_arm_position_controller --deactivate mirte_arm_controller
+    mirte_arm_position_controller:
+      type: position_controllers/JointGroupPositionController
+
 /**/mirte_arm_controller:
   ros__parameters:
     joints:
@@ -38,6 +48,14 @@
     constraints:
       stopped_velocity_tolerance: 0.01 # Defaults to 0.01
       goal_time: 0.0 # Defaults to 0.0 (start immediately)
+
+/**/mirte_arm_position_controller:
+  ros__parameters:
+    joints:
+      - shoulder_pan_joint
+      - shoulder_lift_joint
+      - elbow_joint
+      - wrist_joint
 
 /**/mirte_gripper_controller:
   ros__parameters:

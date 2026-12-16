@@ -115,10 +115,19 @@ def generate_launch_description():
         arguments=["mirte_arm_controller", "mirte_gripper_controller"],
     )
 
+    # Loaded but inactive: it uses the same joints as mirte_arm_controller
+    # (see mirte_master_arm_control.yaml for how to switch).
+    position_controller_spawner = Node(
+        package="controller_manager",
+        executable="spawner",
+        arguments=["mirte_arm_position_controller", "--inactive"],
+    )
+
     nodes = [
         control_node,
         robot_state_pub_node,
         robot_controller_spawner,
+        position_controller_spawner,
         joint_state_broadcaster_spawner,
     ]
 
