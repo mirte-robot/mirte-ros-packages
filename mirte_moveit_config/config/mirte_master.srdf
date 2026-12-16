@@ -89,6 +89,12 @@
     <disable_collisions link1="underactuated_girpper_assembly_1__geared_actuator_link_1" link2="underactuated_girpper_assembly_1__link_2" reason="Default"/>
     <!-- The fingertips touch each other when the gripper is closed (gripper_joint < 0); added by hand, the sampling missed it -->
     <disable_collisions link1="underactuated_girpper_assembly_1__left_right_tip_1" link2="underactuated_girpper_assembly_1__left_right_tip_2" reason="User"/>
+    <!-- Gripper parts overlap in the model from about gripper_joint -0.3 (closing): the linear mimic joints only approximate the linkage. The real parts cannot touch. Remove when the CAD export has better mimic ratios. -->
+    <disable_collisions link1="underactuated_girpper_assembly_1__link_1" link2="underactuated_girpper_assembly_1__link_2" reason="User"/>
+    <disable_collisions link1="underactuated_girpper_assembly_1__link_1" link2="underactuated_girpper_assembly_1__left_right_tip_1" reason="User"/>
+    <disable_collisions link1="underactuated_girpper_assembly_1__link_2" link2="underactuated_girpper_assembly_1__left_right_tip_2" reason="User"/>
+    <disable_collisions link1="underactuated_girpper_assembly_1__geared_actuated_link_1" link2="underactuated_girpper_assembly_1__left_right_tip_1" reason="User"/>
+    <disable_collisions link1="underactuated_girpper_assembly_1__geared_actuator_link_1" link2="underactuated_girpper_assembly_1__left_right_tip_2" reason="User"/>
     <disable_collisions link1="underactuated_girpper_assembly_1__left_right_tip_1" link2="underactuated_girpper_assembly_1__link_2" reason="Default"/>
     <disable_collisions link1="underactuated_girpper_assembly_1__left_right_tip_2" link2="underactuated_girpper_assembly_1__link_1" reason="Default"/>
 </robot>
