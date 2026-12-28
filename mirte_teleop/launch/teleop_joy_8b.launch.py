@@ -24,7 +24,7 @@ def generate_launch_description():
                         "scale_linear.x": 1.0,
                         "scale_linear.y": 1.0,
                         "scale_angular.yaw": 4.0,
-                        "enable_button": 6,
+                        "enable_button": 4,  # hold LB to drive (same place as L1 on the PS4)
                         # 'scale_angular': 1.0
                     }
                 ],

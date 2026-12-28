@@ -9,7 +9,7 @@ This is an ugly hack to get input from the user, the launch file doesn't actuall
 
 # Arm teleop
 
-To teleop the arm, the script uses the /io/servo/... services. You'll need to disable the ros2_control arm interface, either with `ros2 service call /mirte_arm_control/set_enabled std_srvs/srv/SetBool "{data: false}"` (and `/mirte_gripper_control/set_enabled` for the gripper) or by setting `enable_default` to `false` in `mirte_bringup/config/control/mirte_master_arm_control.yaml`.
+The arm script sends the joint angles to ros2_control, to the position controller `mirte_arm_position_controller` (a JointGroupPositionController, see `mirte_bringup/config/control/mirte_master_arm_control.yaml`). It switches that controller on (and `mirte_arm_controller` off) as soon as the stick is used, and starts from where the arm is. MoveIt switches back to `mirte_arm_controller` by itself when it executes a plan, so MoveIt and the joystick can be used one after the other. The gripper goes through the gripper action (`/mirte_gripper_controller/gripper_cmd`), like MoveIt.
 
 ## Teleop joy mm arm:
 Default settings are for an PS4 controller directly connected to the robot.
@@ -17,13 +17,13 @@ Change includes to use xbox controller (probably)
 - drive:
   - left stick for forward and rotate
   - arrow buttons for move left right
-  - need to hold L1 for it to move.
+  - need to hold L1 for it to move (LB on the 8BitDo).
 - Arm:
   - right stick to move the arm. 
   - Rotation is left-right
-  - Up down is done with up down of the stick. If the shoulder_lift servo is at the lowest position, the elbow and wrist start to move.
-  - Open gripper with X, close with O.
-- Shutdown robot with options button for 2 seconds.
+  - Up down moves shoulder and elbow together through a few fixed poses (see `calc_targets` in the script). The wrist follows, so the gripper stays horizontal (parameter `gripper_tilt`). Releasing the stick brings the arm back to its rest pose.
+  - The stick sets a pose, not a speed. The arm moves smoothly towards it (20 % of the remaining distance every 0.1 s, parameter `filter_alpha`).
+  - Open gripper with X, close with O (PS4). With the 8BitDo launch file RB opens and closes it (one button, `joy_toggle_gripper`).
 
 ## Teleop joy ps4:
 PS4 controller works differently internally (/dev/jsX) than before, so joy-linux is required to read those inputs.
@@ -31,7 +31,7 @@ Uses L1 (left button) as enable for cmd_vel.
 
 
 ## Mirte master arm script:
-Controls the arm as described above (mm arm).
+Controls the arm as described above (mm arm). Parameters (eg. button and axis numbers, `gripper_open` / `gripper_close`) are set in the launch files, see `teleop_joy_mm_arm_8b.launch.py`.
 
 
 

@@ -17,11 +17,11 @@ def generate_launch_description():
                 name="mirte_master_arm",
                 parameters=[
                     {
-                        "joy_open_gripper": 9,
-                        "joy_close_gripper": 7,
-                        "joy_shutdown": 9,
-                        "joy_axis_horizontal": 2,
-                        "joy_axis_vertical": 3,
+                        "joy_open_gripper": -1,
+                        "joy_close_gripper": -1,
+                        "joy_toggle_gripper": 5,  # RB opens / closes the gripper
+                        "joy_axis_horizontal": 3,  # right stick left/right
+                        "joy_axis_vertical": 4,  # right stick up/down
                         "deadzone": 0.01,
                         "max_pan_angle": 1.0,
                         "filter_alpha": 0.2,
