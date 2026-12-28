@@ -1,42 +1,52 @@
 from launch import LaunchDescription
-from launch_ros.actions import Node
-import os
-from launch.actions import IncludeLaunchDescription
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from ament_index_python.packages import get_package_share_directory
+from launch.substitutions import LaunchConfiguration
+from launch_ros.actions import Node
+from launch_ros.substitutions import FindPackageShare
 
 
-# works for 8BitDo Ultimate 2C controller
-# if other controller, maybe change the included launch file to teleop_joy.launch.py
+# Driving the base and the arm with an 8BitDo Ultimate 2C controller.
+# The button and axis numbers differ between Bluetooth and USB (other driver),
+# so they are in config/8bitdo_<connection>.yaml:
+#   ros2 launch mirte_teleop teleop_joy_mm_arm_8b.launch.py              (Bluetooth)
+#   ros2 launch mirte_teleop teleop_joy_mm_arm_8b.launch.py connection:=usb
+# For another controller, make a copy of that yaml file with its numbers.
 def generate_launch_description():
+    connection = LaunchConfiguration("connection")
+    buttons_file = [
+        FindPackageShare("mirte_teleop"),
+        "/config/8bitdo_",
+        connection,
+        ".yaml",
+    ]
     return LaunchDescription(
         [
+            DeclareLaunchArgument(
+                "connection",
+                default_value="bluetooth",
+                choices=["bluetooth", "usb"],
+                description="How the controller is connected",
+            ),
             Node(
                 package="mirte_teleop",
                 executable="mirte_master_arm.py",
                 name="mirte_master_arm",
                 parameters=[
                     {
-                        "joy_open_gripper": -1,
-                        "joy_close_gripper": -1,
-                        "joy_toggle_gripper": 5,  # RB opens / closes the gripper
-                        "joy_axis_horizontal": 3,  # right stick left/right
-                        "joy_axis_vertical": 4,  # right stick up/down
                         "deadzone": 0.01,
                         "max_pan_angle": 1.0,
                         "filter_alpha": 0.2,
                         "command_epsilon": 0.01,
-                    }
+                    },
+                    buttons_file,
                 ],
             ),
             IncludeLaunchDescription(
                 PythonLaunchDescriptionSource(
-                    os.path.join(
-                        get_package_share_directory("mirte_teleop"),
-                        "launch",
-                        "teleop_joy_8b.launch.py",
-                    )
-                )
+                    [FindPackageShare("mirte_teleop"), "/launch/teleop_joy_8b.launch.py"]
+                ),
+                launch_arguments={"connection": connection}.items(),
             ),
         ]
     )

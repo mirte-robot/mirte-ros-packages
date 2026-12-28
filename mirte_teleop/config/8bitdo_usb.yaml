@@ -1,0 +1,24 @@
+# Button and axis numbers of the 8BitDo Ultimate 2C over USB (driver xpad,
+# read by joy_linux). Used by teleop_joy_8b.launch.py and
+# teleop_joy_mm_arm_8b.launch.py with connection:=usb.
+# To find the numbers of another controller: ros2 topic echo /joy and press
+# the buttons one by one.
+
+# Driving the base (teleop_twist_joy)
+teleop_joy_node:
+  ros__parameters:
+    enable_button: 4  # LB, hold to drive
+    axis_linear:
+      x: 1  # left stick up/down: forward/back
+      y: 6  # D-pad left/right: sideways
+    axis_angular:
+      yaw: 0  # left stick left/right: rotate
+
+# The arm (mirte_master_arm.py)
+mirte_master_arm:
+  ros__parameters:
+    joy_axis_horizontal: 3  # right stick left/right: turn the arm
+    joy_axis_vertical: 4  # right stick up/down: arm up/down
+    joy_toggle_gripper: 5  # RB: open / close the gripper
+    joy_open_gripper: -1  # not used
+    joy_close_gripper: -1  # not used

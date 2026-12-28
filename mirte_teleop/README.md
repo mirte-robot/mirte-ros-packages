@@ -31,7 +31,15 @@ Uses L1 (left button) as enable for cmd_vel.
 
 
 ## Mirte master arm script:
-Controls the arm as described above (mm arm). Parameters (eg. button and axis numbers, `gripper_open` / `gripper_close`) are set in the launch files, see `teleop_joy_mm_arm_8b.launch.py`.
+Controls the arm as described above (mm arm). Parameters (eg. `gripper_open` / `gripper_close`) are set in the launch files, see `teleop_joy_mm_arm_8b.launch.py`.
+
+## 8BitDo Ultimate 2C
+The button and axis numbers of this controller differ between Bluetooth and USB (another driver), so they are in a yaml file per connection: `config/8bitdo_bluetooth.yaml` and `config/8bitdo_usb.yaml`. Choose with the launch argument `connection` (default `bluetooth`):
+```bash
+ros2 launch mirte_teleop teleop_joy_mm_arm_8b.launch.py                  # Bluetooth
+ros2 launch mirte_teleop teleop_joy_mm_arm_8b.launch.py connection:=usb
+```
+Hold LB to drive, right stick for the arm, RB opens and closes the gripper. For another controller, copy one of the yaml files and change the numbers (`ros2 topic echo /joy` shows which button is which).
 
 
 
