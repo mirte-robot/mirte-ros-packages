@@ -30,9 +30,15 @@
       </hardware>
     </xacro:macro>
 
-    <xacro:macro name="mirte_master_arm_joint" params="name initial:=''">
+    <!-- velocity:=true adds a velocity command interface, for feedforward
+         (the JointTrajectoryController writes the planned velocity, see
+         servo_lookahead in mirte_arm_control) -->
+    <xacro:macro name="mirte_master_arm_joint" params="name initial:='' velocity:=false">
       <joint name="${prefix}${name}">
         <command_interface name="position"/>
+        <xacro:if value="${velocity}">
+          <command_interface name="velocity"/>
+        </xacro:if>
         <state_interface name="position">
           <xacro:if value="${initial != ''}">
             <param name="initial_value">${initial}</param>
@@ -59,10 +65,10 @@
          forward and down (axis +y in base_link). -->
     <ros2_control name="mirte_arm" type="system">
       <xacro:mirte_master_arm_hardware/>
-      <xacro:mirte_master_arm_joint name="shoulder_pan_joint" initial="0.0"/>
-      <xacro:mirte_master_arm_joint name="shoulder_lift_joint" initial="0.0"/>
-      <xacro:mirte_master_arm_joint name="elbow_joint" initial="0.0"/>
-      <xacro:mirte_master_arm_joint name="wrist_joint" initial="0.0"/>
+      <xacro:mirte_master_arm_joint name="shoulder_pan_joint" initial="0.0" velocity="true"/>
+      <xacro:mirte_master_arm_joint name="shoulder_lift_joint" initial="0.0" velocity="true"/>
+      <xacro:mirte_master_arm_joint name="elbow_joint" initial="0.0" velocity="true"/>
+      <xacro:mirte_master_arm_joint name="wrist_joint" initial="0.0" velocity="true"/>
     </ros2_control>
 
     <ros2_control name="mirte_gripper" type="system">

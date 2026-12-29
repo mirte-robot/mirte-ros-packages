@@ -10,14 +10,12 @@
     <!--CHAINS: When a chain is specified, all the links along the chain (including endpoints) are included in the group. Additionally, all the joints that are parents to included links are also included. This means that joints along the chain and the parent joint of the base link are included in the group-->
     <!--SUBGROUPS: Groups can also be formed by referencing to already defined group names-->
     <group name="mirte_arm">
-        <joint name="wrist_joint"/>
-        <joint name="elbow_joint"/>
-        <joint name="shoulder_lift_joint"/>
-        <joint name="shoulder_pan_joint"/>
-        <joint name="frame_base_joint"/>
+        <chain base_link="base_link" tip_link="gripper_tcp"/>
     </group>
+    <!-- Only the driven joint: the mimic joints (rocker, tip, follower) follow it. Listing them made the close
+         goal unreachable, because at -0.38 they exceed their own URDF limits (CAD export: limits do not match the mimic ratios). -->
     <group name="mirte_gripper">
-        <link name="gripper"/>
+        <joint name="gripper_joint"/>
     </group>
     <!--GROUP STATES: Purpose: Define a named state for a particular group, in terms of joint values. This is useful to define states like 'folded arms'-->
     <group_state name="home" group="mirte_arm">
@@ -26,164 +24,74 @@
         <joint name="shoulder_pan_joint" value="0"/>
         <joint name="wrist_joint" value="0"/>
     </group_state>
-    <group_state name="open" group="mirte_gripper">
-        <joint name="gripper_joint" value="-0.2"/>
-    </group_state>
     <group_state name="close" group="mirte_gripper">
-        <joint name="gripper_joint" value="0.2102"/>
+        <joint name="gripper_joint" value="-0.28"/>
+    </group_state>
+    <group_state name="open" group="mirte_gripper">
+        <joint name="gripper_joint" value="0.349"/>
     </group_state>
     <!--END EFFECTOR: Purpose: Represent information about an end effector.-->
-    <end_effector name="mirte_gripper" parent_link="wrist" group="mirte_gripper"/>
+    <end_effector name="mirte_gripper" parent_link="gripper_tcp" group="mirte_gripper" parent_group="mirte_arm"/>
     <!--DISABLE COLLISIONS: By default it is assumed that any link of the robot could potentially come into collision with any other link in the robot. This tag disables collision checking between a specified pair of links. -->
-    <disable_collisions link1="_Gripper_r" link2="_gripper_link_l" reason="Never"/>
-    <disable_collisions link1="_Gripper_r" link2="_gripper_link_r" reason="Never"/>
-    <disable_collisions link1="_Gripper_r" link2="camera_link" reason="Never"/>
-    <disable_collisions link1="_Gripper_r" link2="elbow" reason="Never"/>
-    <disable_collisions link1="_Gripper_r" link2="front_left_sonar" reason="Never"/>
-    <disable_collisions link1="_Gripper_r" link2="front_right_sonar" reason="Never"/>
-    <disable_collisions link1="_Gripper_r" link2="gripper" reason="Never"/>
-    <disable_collisions link1="_Gripper_r" link2="gripper_finger_l" reason="Never"/>
-    <disable_collisions link1="_Gripper_r" link2="gripper_finger_r" reason="Default"/>
-    <disable_collisions link1="_Gripper_r" link2="lidar_base" reason="Never"/>
-    <disable_collisions link1="_Gripper_r" link2="shoulder_lift" reason="Never"/>
-    <disable_collisions link1="_Gripper_r" link2="shoulder_pan" reason="Never"/>
-    <disable_collisions link1="_Gripper_r" link2="wrist" reason="Adjacent"/>
-    <disable_collisions link1="_gripper_link_l" link2="_gripper_link_r" reason="Never"/>
-    <disable_collisions link1="_gripper_link_l" link2="camera_link" reason="Never"/>
-    <disable_collisions link1="_gripper_link_l" link2="elbow" reason="Never"/>
-    <disable_collisions link1="_gripper_link_l" link2="front_right_sonar" reason="Never"/>
-    <disable_collisions link1="_gripper_link_l" link2="gripper" reason="Never"/>
-    <disable_collisions link1="_gripper_link_l" link2="gripper_finger_l" reason="Adjacent"/>
-    <disable_collisions link1="_gripper_link_l" link2="gripper_finger_r" reason="Never"/>
-    <disable_collisions link1="_gripper_link_l" link2="lidar_base" reason="Never"/>
-    <disable_collisions link1="_gripper_link_l" link2="shoulder_lift" reason="Never"/>
-    <disable_collisions link1="_gripper_link_l" link2="shoulder_pan" reason="Never"/>
-    <disable_collisions link1="_gripper_link_l" link2="wrist" reason="Adjacent"/>
-    <disable_collisions link1="_gripper_link_r" link2="camera_link" reason="Never"/>
-    <disable_collisions link1="_gripper_link_r" link2="elbow" reason="Never"/>
-    <disable_collisions link1="_gripper_link_r" link2="front_left_sonar" reason="Never"/>
-    <disable_collisions link1="_gripper_link_r" link2="front_right_sonar" reason="Never"/>
-    <disable_collisions link1="_gripper_link_r" link2="gripper" reason="Never"/>
-    <disable_collisions link1="_gripper_link_r" link2="gripper_finger_l" reason="Never"/>
-    <disable_collisions link1="_gripper_link_r" link2="gripper_finger_r" reason="Adjacent"/>
-    <disable_collisions link1="_gripper_link_r" link2="lidar_base" reason="Never"/>
-    <disable_collisions link1="_gripper_link_r" link2="shoulder_lift" reason="Never"/>
-    <disable_collisions link1="_gripper_link_r" link2="shoulder_pan" reason="Never"/>
-    <disable_collisions link1="_gripper_link_r" link2="wrist" reason="Adjacent"/>
-    <disable_collisions link1="camera_link" link2="elbow" reason="Never"/>
-    <disable_collisions link1="camera_link" link2="frame_link" reason="Adjacent"/>
-    <disable_collisions link1="camera_link" link2="front_left_sonar" reason="Never"/>
-    <disable_collisions link1="camera_link" link2="front_left_wheel" reason="Never"/>
-    <disable_collisions link1="camera_link" link2="front_right_sonar" reason="Never"/>
-    <disable_collisions link1="camera_link" link2="front_right_wheel" reason="Never"/>
-    <disable_collisions link1="camera_link" link2="gripper" reason="Never"/>
-    <disable_collisions link1="camera_link" link2="gripper_finger_l" reason="Never"/>
-    <disable_collisions link1="camera_link" link2="gripper_finger_r" reason="Never"/>
-    <disable_collisions link1="camera_link" link2="lidar_base" reason="Never"/>
-    <disable_collisions link1="camera_link" link2="rear_left_sonar" reason="Never"/>
-    <disable_collisions link1="camera_link" link2="rear_left_wheel" reason="Never"/>
-    <disable_collisions link1="camera_link" link2="rear_right_sonar" reason="Never"/>
-    <disable_collisions link1="camera_link" link2="rear_right_wheel" reason="Never"/>
-    <disable_collisions link1="camera_link" link2="shoulder_lift" reason="Never"/>
-    <disable_collisions link1="camera_link" link2="shoulder_pan" reason="Default"/>
-    <disable_collisions link1="camera_link" link2="wrist" reason="Never"/>
-    <disable_collisions link1="elbow" link2="front_left_sonar" reason="Never"/>
-    <disable_collisions link1="elbow" link2="front_right_sonar" reason="Never"/>
-    <disable_collisions link1="elbow" link2="front_right_wheel" reason="Never"/>
-    <disable_collisions link1="elbow" link2="gripper" reason="Never"/>
-    <disable_collisions link1="elbow" link2="gripper_finger_l" reason="Never"/>
-    <disable_collisions link1="elbow" link2="gripper_finger_r" reason="Never"/>
-    <disable_collisions link1="elbow" link2="lidar_base" reason="Never"/>
-    <disable_collisions link1="elbow" link2="shoulder_lift" reason="Adjacent"/>
-    <disable_collisions link1="elbow" link2="shoulder_pan" reason="Never"/>
-    <disable_collisions link1="elbow" link2="wrist" reason="Adjacent"/>
-    <disable_collisions link1="frame_link" link2="front_left_sonar" reason="Adjacent"/>
-    <disable_collisions link1="frame_link" link2="front_left_wheel" reason="Adjacent"/>
-    <disable_collisions link1="frame_link" link2="front_right_sonar" reason="Adjacent"/>
-    <disable_collisions link1="frame_link" link2="front_right_wheel" reason="Adjacent"/>
-    <disable_collisions link1="frame_link" link2="lidar_base" reason="Adjacent"/>
-    <disable_collisions link1="frame_link" link2="rear_left_sonar" reason="Adjacent"/>
-    <disable_collisions link1="frame_link" link2="rear_left_wheel" reason="Adjacent"/>
-    <disable_collisions link1="frame_link" link2="rear_right_sonar" reason="Adjacent"/>
-    <disable_collisions link1="frame_link" link2="rear_right_wheel" reason="Adjacent"/>
-    <disable_collisions link1="frame_link" link2="shoulder_lift" reason="Never"/>
-    <disable_collisions link1="frame_link" link2="shoulder_pan" reason="Adjacent"/>
-    <disable_collisions link1="front_left_sonar" link2="front_left_wheel" reason="Never"/>
-    <disable_collisions link1="front_left_sonar" link2="front_right_sonar" reason="Adjacent"/>
-    <disable_collisions link1="front_left_sonar" link2="front_right_wheel" reason="Never"/>
-    <disable_collisions link1="front_left_sonar" link2="gripper_finger_r" reason="Never"/>
-    <disable_collisions link1="front_left_sonar" link2="lidar_base" reason="Never"/>
-    <disable_collisions link1="front_left_sonar" link2="rear_left_sonar" reason="Adjacent"/>
-    <disable_collisions link1="front_left_sonar" link2="rear_left_wheel" reason="Never"/>
-    <disable_collisions link1="front_left_sonar" link2="rear_right_sonar" reason="Adjacent"/>
-    <disable_collisions link1="front_left_sonar" link2="rear_right_wheel" reason="Never"/>
-    <disable_collisions link1="front_left_sonar" link2="shoulder_lift" reason="Never"/>
-    <disable_collisions link1="front_left_sonar" link2="shoulder_pan" reason="Never"/>
-    <disable_collisions link1="front_left_sonar" link2="wrist" reason="Never"/>
-    <disable_collisions link1="front_left_wheel" link2="front_right_sonar" reason="Never"/>
-    <disable_collisions link1="front_left_wheel" link2="front_right_wheel" reason="Never"/>
-    <disable_collisions link1="front_left_wheel" link2="lidar_base" reason="Never"/>
-    <disable_collisions link1="front_left_wheel" link2="rear_left_sonar" reason="Never"/>
-    <disable_collisions link1="front_left_wheel" link2="rear_left_wheel" reason="Never"/>
-    <disable_collisions link1="front_left_wheel" link2="rear_right_sonar" reason="Never"/>
-    <disable_collisions link1="front_left_wheel" link2="rear_right_wheel" reason="Never"/>
-    <disable_collisions link1="front_left_wheel" link2="shoulder_lift" reason="Never"/>
-    <disable_collisions link1="front_left_wheel" link2="shoulder_pan" reason="Never"/>
-    <disable_collisions link1="front_right_sonar" link2="front_right_wheel" reason="Default"/>
-    <disable_collisions link1="front_right_sonar" link2="gripper" reason="Never"/>
-    <disable_collisions link1="front_right_sonar" link2="gripper_finger_r" reason="Never"/>
-    <disable_collisions link1="front_right_sonar" link2="lidar_base" reason="Never"/>
-    <disable_collisions link1="front_right_sonar" link2="rear_left_sonar" reason="Adjacent"/>
-    <disable_collisions link1="front_right_sonar" link2="rear_left_wheel" reason="Never"/>
-    <disable_collisions link1="front_right_sonar" link2="rear_right_sonar" reason="Adjacent"/>
-    <disable_collisions link1="front_right_sonar" link2="rear_right_wheel" reason="Never"/>
-    <disable_collisions link1="front_right_sonar" link2="shoulder_lift" reason="Never"/>
-    <disable_collisions link1="front_right_sonar" link2="shoulder_pan" reason="Never"/>
-    <disable_collisions link1="front_right_sonar" link2="wrist" reason="Never"/>
-    <disable_collisions link1="front_right_wheel" link2="lidar_base" reason="Never"/>
-    <disable_collisions link1="front_right_wheel" link2="rear_left_sonar" reason="Never"/>
-    <disable_collisions link1="front_right_wheel" link2="rear_left_wheel" reason="Never"/>
-    <disable_collisions link1="front_right_wheel" link2="rear_right_sonar" reason="Never"/>
-    <disable_collisions link1="front_right_wheel" link2="rear_right_wheel" reason="Never"/>
-    <disable_collisions link1="front_right_wheel" link2="shoulder_lift" reason="Never"/>
-    <disable_collisions link1="front_right_wheel" link2="shoulder_pan" reason="Never"/>
-    <disable_collisions link1="gripper" link2="gripper_finger_l" reason="Default"/>
-    <disable_collisions link1="gripper" link2="gripper_finger_r" reason="Never"/>
-    <disable_collisions link1="gripper" link2="lidar_base" reason="Never"/>
-    <disable_collisions link1="gripper" link2="shoulder_lift" reason="Never"/>
-    <disable_collisions link1="gripper" link2="shoulder_pan" reason="Never"/>
-    <disable_collisions link1="gripper" link2="wrist" reason="Adjacent"/>
-    <disable_collisions link1="gripper_finger_l" link2="gripper_finger_r" reason="Never"/>
-    <disable_collisions link1="gripper_finger_l" link2="lidar_base" reason="Never"/>
-    <disable_collisions link1="gripper_finger_l" link2="shoulder_lift" reason="Never"/>
-    <disable_collisions link1="gripper_finger_l" link2="shoulder_pan" reason="Never"/>
-    <disable_collisions link1="gripper_finger_l" link2="wrist" reason="Never"/>
-    <disable_collisions link1="gripper_finger_r" link2="lidar_base" reason="Never"/>
-    <disable_collisions link1="gripper_finger_r" link2="shoulder_lift" reason="Never"/>
-    <disable_collisions link1="gripper_finger_r" link2="shoulder_pan" reason="Never"/>
-    <disable_collisions link1="gripper_finger_r" link2="wrist" reason="Never"/>
-    <disable_collisions link1="lidar_base" link2="rear_left_sonar" reason="Never"/>
-    <disable_collisions link1="lidar_base" link2="rear_left_wheel" reason="Never"/>
-    <disable_collisions link1="lidar_base" link2="rear_right_sonar" reason="Never"/>
-    <disable_collisions link1="lidar_base" link2="rear_right_wheel" reason="Never"/>
-    <disable_collisions link1="lidar_base" link2="shoulder_lift" reason="Never"/>
-    <disable_collisions link1="lidar_base" link2="shoulder_pan" reason="Never"/>
-    <disable_collisions link1="lidar_base" link2="wrist" reason="Never"/>
-    <disable_collisions link1="rear_left_sonar" link2="rear_left_wheel" reason="Never"/>
-    <disable_collisions link1="rear_left_sonar" link2="rear_right_sonar" reason="Adjacent"/>
-    <disable_collisions link1="rear_left_sonar" link2="rear_right_wheel" reason="Never"/>
-    <disable_collisions link1="rear_left_sonar" link2="shoulder_lift" reason="Never"/>
-    <disable_collisions link1="rear_left_sonar" link2="shoulder_pan" reason="Never"/>
-    <disable_collisions link1="rear_left_wheel" link2="rear_right_sonar" reason="Never"/>
-    <disable_collisions link1="rear_left_wheel" link2="rear_right_wheel" reason="Never"/>
-    <disable_collisions link1="rear_left_wheel" link2="shoulder_lift" reason="Never"/>
-    <disable_collisions link1="rear_left_wheel" link2="shoulder_pan" reason="Never"/>
-    <disable_collisions link1="rear_right_sonar" link2="rear_right_wheel" reason="Default"/>
-    <disable_collisions link1="rear_right_sonar" link2="shoulder_lift" reason="Never"/>
-    <disable_collisions link1="rear_right_sonar" link2="shoulder_pan" reason="Never"/>
-    <disable_collisions link1="rear_right_wheel" link2="shoulder_lift" reason="Never"/>
-    <disable_collisions link1="rear_right_wheel" link2="shoulder_pan" reason="Never"/>
-    <disable_collisions link1="shoulder_lift" link2="shoulder_pan" reason="Adjacent"/>
-    <disable_collisions link1="shoulder_lift" link2="wrist" reason="Never"/>
-    <disable_collisions link1="shoulder_pan" link2="wrist" reason="Never"/>
+    <disable_collisions link1="Mecanum_Wheel_dia_100_left_5" link2="Mecanum_Wheel_dia_100_left_6" reason="Never"/>
+    <disable_collisions link1="Mecanum_Wheel_dia_100_left_5" link2="Mecanum_Wheel_dia_100_right_10" reason="Never"/>
+    <disable_collisions link1="Mecanum_Wheel_dia_100_left_5" link2="Mecanum_Wheel_dia_100_right_7" reason="Never"/>
+    <disable_collisions link1="Mecanum_Wheel_dia_100_left_5" link2="arm_assembly_1__Ring_bearing_1" reason="Never"/>
+    <disable_collisions link1="Mecanum_Wheel_dia_100_left_5" link2="arm_assembly_1__linkages_3" reason="Never"/>
+    <disable_collisions link1="Mecanum_Wheel_dia_100_left_5" link2="base_link" reason="Adjacent"/>
+    <disable_collisions link1="Mecanum_Wheel_dia_100_left_6" link2="Mecanum_Wheel_dia_100_right_10" reason="Never"/>
+    <disable_collisions link1="Mecanum_Wheel_dia_100_left_6" link2="Mecanum_Wheel_dia_100_right_7" reason="Never"/>
+    <disable_collisions link1="Mecanum_Wheel_dia_100_left_6" link2="arm_assembly_1__Ring_bearing_1" reason="Never"/>
+    <disable_collisions link1="Mecanum_Wheel_dia_100_left_6" link2="arm_assembly_1__linkages_3" reason="Never"/>
+    <disable_collisions link1="Mecanum_Wheel_dia_100_left_6" link2="base_link" reason="Adjacent"/>
+    <disable_collisions link1="Mecanum_Wheel_dia_100_right_10" link2="Mecanum_Wheel_dia_100_right_7" reason="Never"/>
+    <disable_collisions link1="Mecanum_Wheel_dia_100_right_10" link2="arm_assembly_1__Ring_bearing_1" reason="Never"/>
+    <disable_collisions link1="Mecanum_Wheel_dia_100_right_10" link2="arm_assembly_1__linkages_3" reason="Never"/>
+    <disable_collisions link1="Mecanum_Wheel_dia_100_right_10" link2="base_link" reason="Adjacent"/>
+    <disable_collisions link1="Mecanum_Wheel_dia_100_right_7" link2="arm_assembly_1__Ring_bearing_1" reason="Never"/>
+    <disable_collisions link1="Mecanum_Wheel_dia_100_right_7" link2="arm_assembly_1__linkages_3" reason="Never"/>
+    <disable_collisions link1="Mecanum_Wheel_dia_100_right_7" link2="base_link" reason="Adjacent"/>
+    <disable_collisions link1="arm_assembly_1__Ring_bearing_1" link2="arm_assembly_1__linkages_3" reason="Adjacent"/>
+    <disable_collisions link1="arm_assembly_1__Ring_bearing_1" link2="arm_assembly_1__linkages_4" reason="Never"/>
+    <disable_collisions link1="arm_assembly_1__Ring_bearing_1" link2="arm_assembly_1__linkages_5" reason="Never"/>
+    <disable_collisions link1="arm_assembly_1__Ring_bearing_1" link2="base_link" reason="Adjacent"/>
+    <disable_collisions link1="arm_assembly_1__linkages_3" link2="arm_assembly_1__linkages_4" reason="Adjacent"/>
+    <disable_collisions link1="arm_assembly_1__linkages_3" link2="arm_assembly_1__linkages_5" reason="Never"/>
+    <disable_collisions link1="arm_assembly_1__linkages_3" link2="base_link" reason="Never"/>
+    <disable_collisions link1="arm_assembly_1__linkages_3" link2="underactuated_girpper_assembly_1__geared_actuated_link_1" reason="Never"/>
+    <disable_collisions link1="arm_assembly_1__linkages_3" link2="underactuated_girpper_assembly_1__geared_actuator_link_1" reason="Never"/>
+    <disable_collisions link1="arm_assembly_1__linkages_3" link2="underactuated_girpper_assembly_1__left_right_tip_1" reason="Never"/>
+    <disable_collisions link1="arm_assembly_1__linkages_3" link2="underactuated_girpper_assembly_1__left_right_tip_2" reason="Never"/>
+    <disable_collisions link1="arm_assembly_1__linkages_3" link2="underactuated_girpper_assembly_1__link_1" reason="Never"/>
+    <disable_collisions link1="arm_assembly_1__linkages_3" link2="underactuated_girpper_assembly_1__link_2" reason="Never"/>
+    <disable_collisions link1="arm_assembly_1__linkages_4" link2="arm_assembly_1__linkages_5" reason="Adjacent"/>
+    <disable_collisions link1="arm_assembly_1__linkages_4" link2="underactuated_girpper_assembly_1__geared_actuated_link_1" reason="Never"/>
+    <disable_collisions link1="arm_assembly_1__linkages_4" link2="underactuated_girpper_assembly_1__geared_actuator_link_1" reason="Never"/>
+    <disable_collisions link1="arm_assembly_1__linkages_4" link2="underactuated_girpper_assembly_1__left_right_tip_1" reason="Never"/>
+    <disable_collisions link1="arm_assembly_1__linkages_4" link2="underactuated_girpper_assembly_1__left_right_tip_2" reason="Never"/>
+    <disable_collisions link1="arm_assembly_1__linkages_4" link2="underactuated_girpper_assembly_1__link_1" reason="Never"/>
+    <disable_collisions link1="arm_assembly_1__linkages_4" link2="underactuated_girpper_assembly_1__link_2" reason="Never"/>
+    <disable_collisions link1="arm_assembly_1__linkages_5" link2="underactuated_girpper_assembly_1__geared_actuated_link_1" reason="Adjacent"/>
+    <disable_collisions link1="arm_assembly_1__linkages_5" link2="underactuated_girpper_assembly_1__geared_actuator_link_1" reason="Adjacent"/>
+    <disable_collisions link1="arm_assembly_1__linkages_5" link2="underactuated_girpper_assembly_1__left_right_tip_1" reason="Never"/>
+    <disable_collisions link1="arm_assembly_1__linkages_5" link2="underactuated_girpper_assembly_1__left_right_tip_2" reason="Never"/>
+    <disable_collisions link1="arm_assembly_1__linkages_5" link2="underactuated_girpper_assembly_1__link_1" reason="Adjacent"/>
+    <disable_collisions link1="arm_assembly_1__linkages_5" link2="underactuated_girpper_assembly_1__link_2" reason="Adjacent"/>
+    <disable_collisions link1="underactuated_girpper_assembly_1__geared_actuated_link_1" link2="underactuated_girpper_assembly_1__geared_actuator_link_1" reason="Default"/>
+    <disable_collisions link1="underactuated_girpper_assembly_1__geared_actuated_link_1" link2="underactuated_girpper_assembly_1__left_right_tip_2" reason="Adjacent"/>
+    <disable_collisions link1="underactuated_girpper_assembly_1__geared_actuated_link_1" link2="underactuated_girpper_assembly_1__link_1" reason="Default"/>
+    <disable_collisions link1="underactuated_girpper_assembly_1__geared_actuated_link_1" link2="underactuated_girpper_assembly_1__link_2" reason="Never"/>
+    <disable_collisions link1="underactuated_girpper_assembly_1__geared_actuator_link_1" link2="underactuated_girpper_assembly_1__left_right_tip_1" reason="Adjacent"/>
+    <disable_collisions link1="underactuated_girpper_assembly_1__geared_actuator_link_1" link2="underactuated_girpper_assembly_1__link_1" reason="Never"/>
+    <disable_collisions link1="underactuated_girpper_assembly_1__geared_actuator_link_1" link2="underactuated_girpper_assembly_1__link_2" reason="Default"/>
+    <!-- The fingertips touch each other when the gripper is closed (gripper_joint < 0); added by hand, the sampling missed it -->
+    <disable_collisions link1="underactuated_girpper_assembly_1__left_right_tip_1" link2="underactuated_girpper_assembly_1__left_right_tip_2" reason="User"/>
+    <!-- Gripper parts overlap in the model from about gripper_joint -0.3 (closing): the linear mimic joints only approximate the linkage. The real parts cannot touch. Remove when the CAD export has better mimic ratios. -->
+    <disable_collisions link1="underactuated_girpper_assembly_1__link_1" link2="underactuated_girpper_assembly_1__link_2" reason="User"/>
+    <disable_collisions link1="underactuated_girpper_assembly_1__link_1" link2="underactuated_girpper_assembly_1__left_right_tip_1" reason="User"/>
+    <disable_collisions link1="underactuated_girpper_assembly_1__link_2" link2="underactuated_girpper_assembly_1__left_right_tip_2" reason="User"/>
+    <disable_collisions link1="underactuated_girpper_assembly_1__geared_actuated_link_1" link2="underactuated_girpper_assembly_1__left_right_tip_1" reason="User"/>
+    <disable_collisions link1="underactuated_girpper_assembly_1__geared_actuator_link_1" link2="underactuated_girpper_assembly_1__left_right_tip_2" reason="User"/>
+    <disable_collisions link1="underactuated_girpper_assembly_1__left_right_tip_1" link2="underactuated_girpper_assembly_1__link_2" reason="Default"/>
+    <disable_collisions link1="underactuated_girpper_assembly_1__left_right_tip_2" link2="underactuated_girpper_assembly_1__link_1" reason="Default"/>
 </robot>

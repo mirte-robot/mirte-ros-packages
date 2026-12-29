@@ -11,6 +11,16 @@
     mirte_gripper_controller:
       type: position_controllers/GripperActionController
 
+    # Simplest arm controller: send 4 joint positions (std_msgs/Float64MultiArray on
+    # /mirte_arm_position_controller/commands) and the arm goes there, no trajectory.
+    # Used by MoveIt Servo and for direct commands. Loaded inactive: it claims the same
+    # position interfaces as mirte_arm_controller, so only one of them can be active.
+    # MoveIt (Ros2ControlManager) switches back to mirte_arm_controller when it executes
+    # a plan; switch by hand with
+    #   ros2 control switch_controllers --activate mirte_arm_position_controller --deactivate mirte_arm_controller
+    mirte_arm_position_controller:
+      type: position_controllers/JointGroupPositionController
+
 /**/mirte_arm_controller:
   ros__parameters:
     joints:
@@ -19,8 +29,11 @@
       - elbow_joint
       - wrist_joint
 
+    # position, plus the planned velocity as feedforward (used by the hardware
+    # interface when servo_lookahead > 0)
     command_interfaces:
       - position
+      - velocity
 
     state_interfaces:
       - position
@@ -36,6 +49,14 @@
       stopped_velocity_tolerance: 0.01 # Defaults to 0.01
       goal_time: 0.0 # Defaults to 0.0 (start immediately)
 
+/**/mirte_arm_position_controller:
+  ros__parameters:
+    joints:
+      - shoulder_pan_joint
+      - shoulder_lift_joint
+      - elbow_joint
+      - wrist_joint
+
 /**/mirte_gripper_controller:
   ros__parameters:
     joint: gripper_joint
@@ -44,9 +65,10 @@
 
 /**/mirte_arm_control: # Settings for arm interface, others are not read
   ros__parameters: # default settings
-    servo_target_time: 0.15  # seconds, about 1.5x the control period (update_rate)
+    servo_target_time: 0.1  # seconds, equal to the control period (update_rate); longer is less smooth
     servo_update_dead_band: 0.005  # radians, about one servo step
     servo_moved_dead_band: 0.05  # radians
+    servo_lookahead: 0.2  # seconds, feedforward: send the trajectory point this far ahead (0 = off); about the servo delay (0.1 s) + one control period
     
     # when using other control methods, set to false to disable ros2_control by default. 
     # During runtime, call the /mirte_{arm/gripper}_control/set_enabled service to enable/disable.

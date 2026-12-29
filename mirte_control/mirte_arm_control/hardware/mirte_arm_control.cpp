@@ -5,9 +5,11 @@
 namespace mirte_arm_control {
 using namespace std::chrono_literals;
 
-// Format of the topics and services
+// Format of the topics
 const auto topic_format = "io/servo/hiwonder/%s/position";
-const auto service_format = "io/servo/hiwonder/%s/set_angle_with_time";
+// All servo commands of a control cycle go in one message to this topic of
+// telemetrix, which sends them to the MCU in one command.
+const auto servo_angles_topic = "io/servo/hiwonder/set_multiple_angles_callback";
 
 hardware_interface::return_type
 MirteArmHardwareInterface::write(const rclcpp::Time &time,
@@ -25,13 +27,39 @@ MirteArmHardwareInterface::write(const rclcpp::Time &time,
     return hardware_interface::return_type::OK;
   }
   {
-    const std::lock_guard<std::mutex> lock(this->service_clients_mutex);
+    const std::lock_guard<std::mutex> lock(this->servo_angles_mutex);
+    // The servos move to their command in this time (servo_target_time, at
+    // least one control period).
+    servo_angles_msg.angles.clear();
+    servo_angles_msg.time = std::max(this->servo_target_time_, period.seconds());
+    servo_stuck_msg.angles.clear();
+    servo_stuck_msg.time = period.seconds();
+
+    // Collect the commands of all servos
     for (auto i = 0; i < NUM_SERVOS; i++) {
       this->set_servo(i, time, period);
+    }
+
+    // and send them in one message
+    if (this->enable) {
+      if (!servo_angles_msg.angles.empty()) {
+        servo_angles_pub->publish(servo_angles_msg);
+      }
+      if (!servo_stuck_msg.angles.empty()) {
+        servo_angles_pub->publish(servo_stuck_msg);
+      }
     }
   }
 
   return hardware_interface::return_type::OK;
+}
+
+void MirteArmHardwareInterface::add_servo_angle(
+    mirte_msgs::msg::SetAngleMultiple &msg, int i, double angle) {
+  mirte_msgs::msg::SetAngleNamed servo_angle;
+  servo_angle.name = servo_names[i];
+  servo_angle.angle = angle;
+  msg.angles.push_back(servo_angle);
 }
 
 void MirteArmHardwareInterface::set_servo(int i, const rclcpp::Time &time,
@@ -40,33 +68,33 @@ void MirteArmHardwareInterface::set_servo(int i, const rclcpp::Time &time,
   if (std::isnan(hw_commands_[i])) {
     return;
   }
+  // The position the servo is sent to. With a velocity command (feedforward,
+  // from the JointTrajectoryController) and servo_lookahead > 0, this is the
+  // point of the trajectory servo_lookahead seconds ahead. This makes up for
+  // the delay between sending a command and the servo moving.
+  double target = hw_commands_[i];
+  if (!std::isnan(hw_velocity_commands_[i])) {
+    target += hw_velocity_commands_[i] * this->servo_lookahead_;
+  }
   // Send the servo a new command when:
   // - the command changed (the controller is moving the arm). The update dead
   //   band is small (about one servo step), so during a trajectory a command
   //   is sent every cycle, which keeps the movement smooth.
   // - the servo was moved away from its target while the command did not
   //   change (eg. by hand or gravity), so it moves back.
-  bool command_changed = std::abs(servo.last_request - hw_commands_[i]) >
+  bool command_changed = std::abs(servo.last_request - target) >
                          this->servo_update_dead_band_;
   bool pushed_away = servo.moved && std::abs(servo.data - servo.last_request) >
                                         this->servo_moved_dead_band_;
   servo.moved = false;
 
   if (command_changed || pushed_away) {
-    service_requests[i]->angle = hw_commands_[i];
+    // Added to the message of this cycle, sent in write()
+    this->add_servo_angle(servo_angles_msg, i, target);
 
-    // The servo moves to the target in this time. Make it a bit longer than
-    // the control period, so the servo is still moving when the next command
-    // arrives and does not stop between commands (stop-and-go jitter).
-    service_requests[i]->time =
-        std::max(this->servo_target_time_, period.seconds());
-
-    servo.last_request = service_requests[i]->angle;
+    servo.last_request = target;
     servo.last_command_time = time;
     servo.sent_stuck_command = false;
-    if (this->enable) {
-      service_clients[i]->async_send_request(service_requests[i]);
-    }
   }
 
   bool servo_not_at_target = std::abs(servo.data - servo.last_request) >
@@ -86,27 +114,21 @@ void MirteArmHardwareInterface::set_servo(int i, const rclcpp::Time &time,
     // the current position
     servo.last_command_time = time;
     servo.sent_stuck_command = true; // only do this once
-    service_requests[i]->time = period.seconds();
     // send the current position as command to prevent damage
-    service_requests[i]->angle = servo.data;
-    if (this->enable) {
-      service_clients[i]->async_send_request(service_requests[i]);
-    }
+    this->add_servo_angle(servo_stuck_msg, i, servo.data);
   }
 }
 
 bool MirteArmHardwareInterface::connectServices() {
-  service_clients.clear();
+  servo_names.clear();
   for (size_t i = 0; i < NUM_SERVOS; i++) {
     std::string joint_name = info_.joints[i].name;
-    std::string servo_name = joint_name.substr(0, joint_name.size() - 6);
-    std::string service_name =
-        (boost::format(service_format) % servo_name).str();
-    auto client =
-        nh->create_client<mirte_msgs::srv::SetServoAngleWithTime>(service_name);
-
-    service_clients.push_back(client);
+    servo_names.push_back(joint_name.substr(0, joint_name.size() - 6));
   }
+  // Queue of 10, like the subscriber in telemetrix
+  this->servo_angles_pub =
+      nh->create_publisher<mirte_msgs::msg::SetAngleMultiple>(
+          servo_angles_topic, 10);
   // ~/set_enabled on the node of this system, e.g. /mirte_arm_control/set_enabled
   // and /mirte_gripper_control/set_enabled.
   this->enable_arm_service = nh->create_service<std_srvs::srv::SetBool>(
@@ -165,6 +187,12 @@ MirteArmHardwareInterface::export_command_interfaces() {
     command_interfaces.emplace_back(hardware_interface::CommandInterface(
         info_.joints[i].name, hardware_interface::HW_IF_POSITION,
         &hw_commands_[i]));
+    // Optional velocity command (feedforward, see servo_lookahead)
+    if (info_.joints[i].command_interfaces.size() == 2) {
+      command_interfaces.emplace_back(hardware_interface::CommandInterface(
+          info_.joints[i].name, hardware_interface::HW_IF_VELOCITY,
+          &hw_velocity_commands_[i]));
+    }
   }
 
   return command_interfaces;
@@ -209,8 +237,6 @@ MirteArmHardwareInterface::read(const rclcpp::Time &time,
 }
 
 using namespace std::chrono_literals;
-
-void MirteArmHardwareInterface::init_service_clients() {}
 
 hardware_interface::CallbackReturn MirteArmHardwareInterface::on_activate(
     const rclcpp_lifecycle::State & /*previous_state*/) {
@@ -263,9 +289,6 @@ hardware_interface::CallbackReturn MirteArmHardwareInterface::on_init(
     Servo_data sd;
 
     servo_data.push_back(sd);
-
-    service_requests.push_back(
-        std::make_shared<mirte_msgs::srv::SetServoAngleWithTime::Request>());
   }
 
   // ROS2 control interfaces
@@ -275,6 +298,8 @@ hardware_interface::CallbackReturn MirteArmHardwareInterface::on_init(
                                std::numeric_limits<double>::quiet_NaN());
   hw_commands_.resize(info_.joints.size(),
                       std::numeric_limits<double>::quiet_NaN());
+  hw_velocity_commands_.resize(info_.joints.size(),
+                               std::numeric_limits<double>::quiet_NaN());
 
   logger_ = std::make_shared<rclcpp::Logger>(
       rclcpp::get_logger("controller_manager.resource_manager.hardware_"
@@ -282,10 +307,21 @@ hardware_interface::CallbackReturn MirteArmHardwareInterface::on_init(
   clock_ = std::make_shared<rclcpp::Clock>(rclcpp::Clock());
 
   for (const hardware_interface::ComponentInfo &joint : info_.joints) {
-    if (joint.command_interfaces.size() != 1) {
+    // position, and optionally velocity (feedforward, see servo_lookahead)
+    if (joint.command_interfaces.size() != 1 &&
+        joint.command_interfaces.size() != 2) {
       RCLCPP_FATAL(get_logger(),
-                   "Joint '%s' has %zu command interfaces found. 1 expected.",
+                   "Joint '%s' has %zu command interfaces found. 1 or 2 "
+                   "expected.",
                    joint.name.c_str(), joint.command_interfaces.size());
+      return hardware_interface::CallbackReturn::ERROR;
+    }
+    if (joint.command_interfaces.size() == 2 &&
+        joint.command_interfaces[1].name != hardware_interface::HW_IF_VELOCITY) {
+      RCLCPP_FATAL(get_logger(),
+                   "Joint '%s' has second command interface %s. '%s' expected.",
+                   joint.name.c_str(), joint.command_interfaces[1].name.c_str(),
+                   hardware_interface::HW_IF_VELOCITY);
       return hardware_interface::CallbackReturn::ERROR;
     }
 
@@ -343,6 +379,7 @@ hardware_interface::CallbackReturn MirteArmHardwareInterface::on_configure(
   for (std::size_t i = 0; i < hw_states_.size(); i++) {
     hw_states_[i] = NAN;
     hw_commands_[i] = NAN;
+    hw_velocity_commands_[i] = NAN;
   }
 
   RCLCPP_INFO(get_logger(), "Successfully configured!");
@@ -362,6 +399,9 @@ void MirteArmHardwareInterface::updateParams(Params params) {
   RCLCPP_INFO(rclcpp::get_logger("mirte_arm_control"),
               "Updated servo_target_time to %f seconds.",
               params.servo_target_time);
+  RCLCPP_INFO(rclcpp::get_logger("mirte_arm_control"),
+              "Updated servo_lookahead to %f seconds.", params.servo_lookahead);
+  this->servo_lookahead_ = params.servo_lookahead;
   this->servo_moved_dead_band_ = params.servo_moved_dead_band;
   this->servo_update_dead_band_ = params.servo_update_dead_band;
   this->servo_target_time_ = params.servo_target_time;

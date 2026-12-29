@@ -1,4 +1,35 @@
+# Inverse kinematics of the arm.
+#
+# The MIRTE Master arm has 4 joints (pan + 3 pitch joints), so the gripper can
+# only reach a position and a pitch (approach angle), not every orientation:
+# reaching sideways means panning, which also turns the gripper. KDL looks for
+# an exact 6D solution and fails for most targets. pick_ik minimizes a
+# weighted position + orientation error instead.
+# Parameters: see the README of https://github.com/PickNikRobotics/pick_ik
 mirte_arm:
-  kinematics_solver: kdl_kinematics_plugin/KDLKinematicsPlugin
-  kinematics_solver_search_resolution: 0.0050000000000000001
-  kinematics_solver_timeout: 0.0050000000000000001
+  kinematics_solver: pick_ik/PickIkPlugin
+  kinematics_solver_timeout: 0.05
+  kinematics_solver_attempts: 3
+  mode: global                  # global search (with restarts), more robust than local
+  # Cost = (position error [m] * position_scale)^2 + (angle error [rad] * rotation_scale)^2
+  # A goal beside the arm always has a yaw error (panning turns the gripper).
+  # That error pulls the optimum away from the goal position, and the solution
+  # is only accepted within position_threshold (1 mm). Tested 2026-12-11: 0.1
+  # and 0.05 fail for goals 5 cm beside the arm, 0.02 reaches them within
+  # 0.3 mm. The price is that the pitch is followed only partly.
+  position_scale: 1.0
+  rotation_scale: 0.02
+  # A solution is accepted when it is within these thresholds.
+  # The orientation threshold is 3.14 rad (any orientation), because the arm
+  # cannot reach most orientations exactly. Accepting the closest one has to be
+  # done here: in pick_ik 1.1.2 the approximate_solution_*_threshold parameters
+  # (for RViz "Approx IK Solutions") are not used, approximate solutions are
+  # checked against these thresholds as well.
+  position_threshold: 0.001     # [m]
+  orientation_threshold: 3.14   # [rad]
+  cost_threshold: 0.001
+  # Keep optimizing until the timeout instead of stopping at the first solution
+  # within the thresholds, so the orientation (pitch) is as close as possible.
+  stop_optimization_on_valid_solution: false
+  minimal_displacement_weight: 0.0
+  gd_step_size: 0.0001

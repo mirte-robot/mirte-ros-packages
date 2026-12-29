@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <chrono>
 #include <functional>
 #include <ranges>
@@ -101,7 +102,9 @@ HiWonderBus_module::HiWonderBus_module(
   options.callback_group = this->callback_group;
   this->angle_callback =
       nh->create_subscription<mirte_msgs::msg::SetAngleMultiple>(
-          "servo/" + servo_group + "set_multiple_angles_callback", 1,
+          // Queue of 10: several senders (e.g. the arm and the gripper
+          // hardware interface) can publish in the same control cycle.
+          "servo/" + servo_group + "set_multiple_angles_callback", 10,
           [this](std::shared_ptr<const mirte_msgs::msg::SetAngleMultiple> msg) {
             // Create dummy request and response objects
             auto req =
@@ -111,6 +114,7 @@ HiWonderBus_module::HiWonderBus_module(
 
             // Fill the request with data from the message
             req->angles = msg->angles;
+            req->time = msg->time;
 
             // Call the service callback directly
             this->set_angle_multiple_service_callback(req, res);
@@ -129,6 +133,12 @@ void HiWonderBus_module::set_angle_multiple_service_callback(
     const mirte_msgs::srv::SetAngleMultiple::Request::ConstSharedPtr req,
     mirte_msgs::srv::SetAngleMultiple::Response::SharedPtr res) {
   bool success = true;
+  // With a time, all servos are sent to the MCU in one command (like
+  // set_angle_with_time of a single servo, so without a range check: the
+  // angle is clamped to the range). Without a time, each servo moves on its
+  // own at the default speed.
+  const bool with_time = req->time > 0.0;
+  std::vector<std::pair<uint8_t, uint16_t>> servo_vals;
   for (const auto &angle_named : req->angles) {
     auto servo_it = std::find_if(
         this->servos.begin(), this->servos.end(),
@@ -136,13 +146,20 @@ void HiWonderBus_module::set_angle_multiple_service_callback(
           return servo->servo_data->name == angle_named.name;
         });
 
-    if (servo_it != this->servos.end()) {
-      success &= (*servo_it)->set_angle(angle_named.angle);
-    } else {
+    if (servo_it == this->servos.end()) {
       RCLCPP_WARN(this->logger, "Servo with name '%s' not found.",
                   angle_named.name.c_str());
       success = false;
+    } else if (with_time) {
+      servo_vals.emplace_back((*servo_it)->servo_data->id,
+                              (*servo_it)->calc_angle_out(angle_named.angle));
+    } else {
+      success &= (*servo_it)->set_angle(angle_named.angle);
     }
+  }
+  if (with_time && !servo_vals.empty()) {
+    uint16_t time_ms = std::clamp(req->time, 0.0f, 30.0f) * 1000;
+    success &= this->bus->set_multiple_servos(servo_vals, time_ms);
   }
   res->success = success;
 }

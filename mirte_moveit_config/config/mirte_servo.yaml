@@ -1,0 +1,83 @@
+# MoveIt Servo for the MIRTE Master arm: move the gripper (or single joints) with
+# velocity commands, eg. from a joystick ("jogging"). Started by launch/servo.launch.py.
+# Based on moveit_servo/config/panda_simulated_config.yaml (MoveIt 2.5, Humble).
+#
+# Input (send at least every incoming_command_timeout, else Servo stops the arm):
+#   /servo_node/delta_twist_cmds  geometry_msgs/TwistStamped  gripper velocity in base_link
+#   /servo_node/delta_joint_cmds  control_msgs/JointJog       joint velocities
+# Servo does nothing until started: ros2 service call /servo_node/start_servo std_srvs/srv/Trigger
+#
+# Output: joint positions for mirte_arm_position_controller (JointGroupPositionController),
+# which must be active (see mirte_bringup/config/control/mirte_master_arm_control.yaml):
+#   ros2 control switch_controllers --activate mirte_arm_position_controller --deactivate mirte_arm_controller
+# MoveIt switches back to mirte_arm_controller by itself when it executes a plan.
+# Not the JointTrajectoryController: at 10 Hz it cannot follow Servo's short trajectories
+# (each new one replaces the previous before it gets going).
+#
+# The arm has 4 joints, so the gripper can only follow x, y, z and pitch. Let roll and yaw
+# drift, otherwise Servo tries to control 6 directions with 4 joints:
+#   ros2 service call /servo_node/change_drift_dimensions moveit_msgs/srv/ChangeDriftDimensions
+#     "{drift_x_rotation: true, drift_z_rotation: true}"
+
+use_gazebo: false
+
+## Incoming commands
+command_in_type: "unitless"  # "unitless": values in [-1, 1], as from a joystick. "speed_units": m/s and rad/s
+scale:
+  # Only used when command_in_type is "unitless": the speed at 1.0
+  linear: 0.1  # m/s, gripper speed
+  rotational: 0.5  # rad/s, gripper rotation (only pitch is possible)
+  joint: 0.5  # rad/s, for joint commands
+
+## Outgoing commands
+publish_period: 0.1  # s, the control period of the arm (controller_manager update_rate 10 Hz)
+low_latency_mode: false
+
+command_out_type: std_msgs/Float64MultiArray  # what a JointGroupPositionController takes
+publish_joint_positions: true
+publish_joint_velocities: false
+publish_joint_accelerations: false
+
+smoothing_filter_plugin_name: "online_signal_smoothing::ButterworthFilterPlugin"
+
+# move_group keeps the main planning scene; Servo only follows it
+is_primary_planning_scene_monitor: false
+
+## MoveIt
+move_group_name: mirte_arm
+planning_frame: base_link
+
+## Frames
+ee_frame_name: gripper_tcp  # the point between the fingertips
+robot_link_command_frame: base_link  # twist commands are in base_link: x forward, y left, z up
+
+## Stopping
+incoming_command_timeout: 0.25  # s, stop when no command came for this long
+num_outgoing_halt_msgs_to_publish: 4
+
+## Singularities and joint limits
+# The condition number mixes metres and radians, so it depends on the arm size: the
+# defaults (17, 30) are for a large arm and stop this small arm almost everywhere.
+# For this arm it depends mainly on the elbow: about 42 at elbow 0.8 rad, 120 at 0.3,
+# 190 at 0.2, 490 at 0.1, 880 with the elbow straight (singular).
+lower_singularity_threshold: 70.0  # start slowing down at this Jacobian condition number
+hard_stop_singularity_threshold: 150.0  # stop here. Low enough to stop while the elbow is still bent: with 10 Hz and the servo lag the arm overshoots, and with a straight elbow Servo blocks every direction (also back)
+joint_limit_margin: 0.1  # rad, stay this far from the joint limits
+leaving_singularity_threshold_multiplier: 2.0
+
+## Topics
+cartesian_command_in_topic: ~/delta_twist_cmds
+joint_command_in_topic: ~/delta_joint_cmds
+# Servo computes each step from this joint state. The measured /joint_states lag behind
+# (the servos need ~0.2 s, the elbow more than the shoulder), which bends Cartesian
+# motions (eg. forward becomes forward and down). So Servo gets its own last commands,
+# from scripts/servo_command_state.py (started by servo.launch.py).
+joint_topic: /mirte_arm_position_controller/command_joint_states
+status_topic: ~/status
+command_out_topic: /mirte_arm_position_controller/commands
+
+## Collision checking
+check_collisions: true
+collision_check_rate: 10.0  # Hz
+self_collision_proximity_threshold: 0.01  # m, slow down when this close to the robot itself
+scene_collision_proximity_threshold: 0.02  # m, slow down when this close to objects in the planning scene
