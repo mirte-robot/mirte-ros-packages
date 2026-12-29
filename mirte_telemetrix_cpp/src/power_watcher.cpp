@@ -94,6 +94,7 @@ PowerWatcher::PowerWatcher(PowerSettings settings,
                            std::shared_ptr<tmx_cpp::Modules> modules)
     : settings(std::move(settings)), tmx(tmx) {
   auto &s = this->settings;
+  this->restore_last_measurement();
   // The callbacks run in a thread of tmx-cpp: the MCU connection has to stop
   // before this object is gone.
   tmx->setI2CPins(s.sda, s.scl, s.i2c_port);
@@ -127,6 +128,39 @@ void PowerWatcher::stop() {
   this->wake.notify_all();
   if (this->thread.joinable()) {
     this->thread.join();
+  }
+}
+
+// ROS and the OLED status daemon take over the power watcher from each other.
+// Start with the last measurement of the other one (with its own time), so the
+// battery does not disappear from POWER_FILE until the first new measurement.
+void PowerWatcher::restore_last_measurement() {
+  std::ifstream file(POWER_FILE);
+  std::optional<double> voltage, current, updated;
+  std::string line;
+  while (std::getline(file, line)) {
+    auto split = line.find('=');
+    if (split == std::string::npos) {
+      continue;
+    }
+    auto key = line.substr(0, split);
+    std::istringstream text(line.substr(split + 1));
+    double value;
+    if (!(text >> value)) {
+      continue; // empty or not a number
+    }
+    if (key == "POWER_SUPPLY_VOLTAGE_NOW") {
+      voltage = value / 1e6;
+    } else if (key == "POWER_SUPPLY_CURRENT_NOW") {
+      current = value / 1e6;
+    } else if (key == "MIRTE_UPDATED") {
+      updated = value;
+    }
+  }
+  if (voltage && current && updated) {
+    this->voltage_ = *voltage;
+    this->current_ = *current;
+    this->measured_at = updated;
   }
 }
 

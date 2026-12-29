@@ -96,6 +96,7 @@ private:
   void button_changed(uint8_t pin, uint8_t value);
   void run();
   void write_file();
+  void restore_last_measurement();
   void arm_relay_at_poweroff();
 
   PowerSettings settings;
