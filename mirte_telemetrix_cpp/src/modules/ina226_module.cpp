@@ -45,7 +45,7 @@ void INA226_sensor::update() { // published at 1Hz
   msg.header = get_header();
   msg.voltage = this->watcher->voltage();
   msg.current = this->watcher->current();
-  msg.percentage = this->watcher->percentage();
+  msg.percentage = this->watcher->level();
   this->battery_pub->publish(msg);
 }
 
@@ -87,7 +87,7 @@ void INA226_sensor::battery_led_timer_callback() {
   auto now = std::chrono::system_clock::now().time_since_epoch() / 1ms;
   auto time_msec = now % 5000;
 
-  auto percentage = this->watcher->percentage() * 5000;
+  auto percentage = this->watcher->level() * 5000;
   if (time_msec > percentage) {
     // turn off the led
     data.percentage_led_pin->write(0);

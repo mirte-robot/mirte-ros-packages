@@ -11,7 +11,10 @@
 //   POWER_SUPPLY_NAME=power_watcher
 //   POWER_SUPPLY_VOLTAGE_NOW=11850000      in microvolts, as in the kernel
 //   POWER_SUPPLY_CURRENT_NOW=1200000       in microamperes
-//   POWER_SUPPLY_CAPACITY=63               in %
+//   POWER_SUPPLY_CAPACITY=63               in %, of the voltage right now
+//   MIRTE_BATTERY_LEVEL=65                 in %, to show (battery_level.hpp)
+//   MIRTE_BATTERY_AVERAGE=11.912           the average voltage it is based on
+//   MIRTE_BATTERY_STARTED=16.2             time of the first measurement
 //   MIRTE_UPDATED=1313.0                   time of the measurement
 //   MIRTE_BUTTON_PRESSED_SINCE=1312.4      empty: not pressed
 //   MIRTE_BUTTON_PRESSES=1309.8,1310.5,1311.1  start of the last presses
@@ -42,6 +45,8 @@
 #include <tmx_cpp/modules/Shutdown_relay.hpp>
 #include <tmx_cpp/sensors/INA226.hpp>
 #include <tmx_cpp/tmx.hpp>
+
+#include <mirte_telemetrix_cpp/battery_level.hpp>
 
 class INA226Data;
 
@@ -75,9 +80,6 @@ struct PowerSettings {
 
 PowerSettings settings_from_config(const INA226Data &data);
 
-// State of charge (0-1) of a 3 cell Li-ion battery, from its voltage.
-float percentage_from_voltage(float voltage);
-
 class PowerWatcher {
 public:
   PowerWatcher(PowerSettings settings, std::shared_ptr<tmx_cpp::TMX> tmx,
@@ -89,7 +91,8 @@ public:
 
   float voltage() const { return voltage_; }
   float current() const { return current_; }
-  float percentage() const { return percentage_from_voltage(voltage_); }
+  // The battery level to show (0-1), see battery_level.hpp
+  float level();
 
 private:
   void measured(float voltage, float current);
@@ -108,11 +111,12 @@ private:
   std::atomic<float> current_ = 0;
   std::mutex mutex; // for the values below
   std::condition_variable wake;
-  std::optional<double> measured_at;    // seconds since boot
-  std::optional<double> pressed_since;  // seconds since boot
-  std::deque<double> presses;           // start of the last presses
+  BatteryLevel battery;
+  std::optional<double> measured_at;   // seconds since boot
+  std::optional<double> pressed_since; // seconds since boot
+  std::deque<double> presses;          // start of the last presses
   bool button_released_once = false;   // see button_changed
-  bool changed = false;                 // write the file right away
+  bool changed = false;                // write the file right away
   bool stopping = false;
   bool relay_armed = false;
   std::thread thread;

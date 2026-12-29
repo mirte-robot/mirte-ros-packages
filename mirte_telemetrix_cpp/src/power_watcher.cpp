@@ -136,7 +136,7 @@ void PowerWatcher::stop() {
 // battery does not disappear from POWER_FILE until the first new measurement.
 void PowerWatcher::restore_last_measurement() {
   std::ifstream file(POWER_FILE);
-  std::optional<double> voltage, current, updated;
+  std::optional<double> voltage, current, updated, level, average, started;
   std::string line;
   while (std::getline(file, line)) {
     auto split = line.find('=');
@@ -153,6 +153,12 @@ void PowerWatcher::restore_last_measurement() {
       voltage = value / 1e6;
     } else if (key == "POWER_SUPPLY_CURRENT_NOW") {
       current = value / 1e6;
+    } else if (key == "MIRTE_BATTERY_LEVEL") {
+      level = value / 100;
+    } else if (key == "MIRTE_BATTERY_AVERAGE") {
+      average = value;
+    } else if (key == "MIRTE_BATTERY_STARTED") {
+      started = value;
     } else if (key == "MIRTE_UPDATED") {
       updated = value;
     }
@@ -161,7 +167,15 @@ void PowerWatcher::restore_last_measurement() {
     this->voltage_ = *voltage;
     this->current_ = *current;
     this->measured_at = updated;
+    if (level && average && started) {
+      this->battery = {level, average, *started, *updated};
+    }
   }
+}
+
+float PowerWatcher::level() {
+  std::lock_guard<std::mutex> lock(this->mutex);
+  return this->battery.level.value_or(0);
 }
 
 void PowerWatcher::measured(float voltage, float current) {
@@ -175,6 +189,7 @@ void PowerWatcher::measured(float voltage, float current) {
   this->current_ = current;
   std::lock_guard<std::mutex> lock(this->mutex);
   this->measured_at = uptime();
+  this->battery.add(voltage, *this->measured_at);
 }
 
 void PowerWatcher::button_changed(uint8_t, uint8_t value) {
@@ -245,9 +260,11 @@ void PowerWatcher::arm_relay_at_poweroff() {
 void PowerWatcher::write_file() {
   std::optional<double> measured_at, pressed_since;
   std::string presses;
+  BatteryLevel battery;
   {
     std::lock_guard<std::mutex> lock(this->mutex);
     measured_at = this->measured_at;
+    battery = this->battery;
     pressed_since = this->pressed_since;
     for (double press : this->presses) {
       presses += (presses.empty() ? "" : ",") + seconds_text(press);
@@ -258,7 +275,13 @@ void PowerWatcher::write_file() {
   if (measured_at) {
     text << "POWER_SUPPLY_VOLTAGE_NOW=" << std::lround(voltage_ * 1e6) << "\n"
          << "POWER_SUPPLY_CURRENT_NOW=" << std::lround(current_ * 1e6) << "\n"
-         << "POWER_SUPPLY_CAPACITY=" << std::lround(this->percentage() * 100)
+         << "POWER_SUPPLY_CAPACITY="
+         << std::lround(percentage_from_voltage(voltage_) * 100) << "\n";
+  }
+  if (battery.level) {
+    text << "MIRTE_BATTERY_LEVEL=" << std::lround(*battery.level * 100) << "\n"
+         << "MIRTE_BATTERY_AVERAGE=" << *battery.average_voltage << "\n"
+         << "MIRTE_BATTERY_STARTED=" << seconds_text(battery.started_at)
          << "\n";
   }
   text << "MIRTE_UPDATED=" << seconds_text(measured_at) << "\n"

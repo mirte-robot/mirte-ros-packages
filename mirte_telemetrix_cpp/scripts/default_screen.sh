@@ -149,7 +149,7 @@ fi
 # Master). Old data (no measurement for 5 minutes): something is wrong, e.g.
 # wrong pins in the config.
 battery_text=""
-capacity=$(sed -n 's/^POWER_SUPPLY_CAPACITY=//p' /run/mirte/power 2>/dev/null)
+capacity=$(sed -n 's/^MIRTE_BATTERY_LEVEL=//p' /run/mirte/power 2>/dev/null)
 updated=$(sed -n 's/^MIRTE_UPDATED=//p' /run/mirte/power 2>/dev/null)
 if [ -n "$capacity" ] && [ "${updated%.*}" -ge $((up_seconds - 300)) ]; then
 	battery_text="Bat ${capacity}%"
