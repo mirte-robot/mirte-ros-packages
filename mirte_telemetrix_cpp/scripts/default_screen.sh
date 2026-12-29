@@ -11,7 +11,7 @@
 # The bottom of the OLED is the easiest to read, so the most important
 # information for finding problems is at the bottom (top to bottom):
 #   time and uptime (switching), and battery
-#   users: connections to the web interface (rosbridge) and SSH, per IP
+#   users: of the web interface (computers) and SSH (connections), per IP
 #   CPU / memory / temperature
 #   name of the robot
 #   WiFi network and signal strength (or <AP-mode>)
@@ -158,14 +158,21 @@ elif [ -f /run/mirte/power ] && [ "$up_seconds" -gt 300 ]; then
 fi
 left_right "$time_text" "$battery_text"
 
-# --- Users: connections to rosbridge (the web interface) and SSH, per IP
-web_port=9090
+# --- Users of the web interface and SSH, per IP
+# The web interface goes through nginx (port 80), also its connection to ROS:
+# rosbridge (9090) itself only sees nginx, on the robot. Other programs can
+# still connect to rosbridge directly. A browser opens several connections, so
+# for the web every IP counts once.
+web_port=80
+rosbridge_port=9090
 ssh_port=22
-connections=$(ss -Htn state established "( sport = :$web_port or sport = :$ssh_port )" 2>/dev/null |
-	awk '{
+connections=$(ss -Htn state established "( sport = :$web_port or sport = :$rosbridge_port or sport = :$ssh_port )" 2>/dev/null |
+	awk -v web=$web_port -v rosbridge=$rosbridge_port '{
 		n = split($(NF-1), local_parts, ":"); port = local_parts[n]
 		peer = $NF; sub(/:[0-9]+$/, "", peer); gsub(/[\[\]]/, "", peer); sub(/^::ffff:/, "", peer)
 		if (peer ~ /^127\./ || peer == "::1") next   # programs on the robot itself
+		if (port == rosbridge) port = web
+		if (port == web && seen[peer]++) next
 		print peer, port
 	}')
 web_count=$(echo "$connections" | awk -v p=$web_port '$2 == p' | wc -l)
