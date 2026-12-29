@@ -120,6 +120,9 @@ SSD1306_module::SSD1306_module(NodeData node_data, SSD1306Data oled_data,
 void SSD1306_module::wait_for_shutdown() {
   while (!this->stopping && !mirte_last_words::shutting_down()) {
     std::this_thread::sleep_for(50ms);
+    if (this->message_watcher.changed()) {
+      this->device_timer_callback(); // show the message now
+    }
   }
   if (this->stopping || !this->default_screen_is_script()) {
     return;
@@ -349,6 +352,7 @@ std::optional<std::string> SSD1306_module::default_screen_text() {
 }
 
 void SSD1306_module::device_timer_callback() {
+  std::lock_guard<std::mutex> update_lock(this->update_mutex);
   if (this->retries < 0) {
     return;
   }

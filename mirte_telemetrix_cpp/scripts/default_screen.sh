@@ -68,6 +68,15 @@ if [ "$1" = "last-words" ]; then
 	exit
 fi
 
+# Your own message on the whole screen, e.g. from a button script (see
+# mirte_oled_message in mirte-install-scripts): shown instead of the status
+# below, until it is removed.
+OLED_MESSAGE_FILE=/run/mirte/oled_message
+if [ -s "$OLED_MESSAGE_FILE" ]; then
+	head -n 7 "$OLED_MESSAGE_FILE"
+	exit
+fi
+
 counter=${1:-0}
 LINE_WIDTH=21
 

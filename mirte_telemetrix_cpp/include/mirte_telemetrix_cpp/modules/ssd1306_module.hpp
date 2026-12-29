@@ -8,6 +8,7 @@
 #include <tmx_cpp/modules/SSD1306_oled.hpp>
 
 #include <mirte_telemetrix_cpp/modules/base_module.hpp>
+#include <mirte_telemetrix_cpp/oled_message.hpp>
 
 #include <mirte_telemetrix_cpp/parsers/modules/ssd1306_data.hpp>
 
@@ -62,10 +63,13 @@ private:
 
   // At the start of a shutdown (see mirte_last_words::shutting_down) this
   // thread shows the last words right away; after that the default screen
-  // stops updating.
+  // stops updating. It also updates the default screen right away when your
+  // own message changes (see oled_message.hpp).
   std::thread show_thread;
   std::atomic<bool> stopping = false;
   std::mutex screen_mutex; // sending the default screen or the last words
+  std::mutex update_mutex; // the timer and show_thread both update the screen
+  mirte_oled_message::Watcher message_watcher;
   bool showing_last_words = false;
   void wait_for_shutdown();
 

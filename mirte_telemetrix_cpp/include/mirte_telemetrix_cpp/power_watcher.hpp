@@ -14,6 +14,7 @@
 //   POWER_SUPPLY_CAPACITY=63               in %
 //   MIRTE_UPDATED=1313.0                   time of the measurement
 //   MIRTE_BUTTON_PRESSED_SINCE=1312.4      empty: not pressed
+//   MIRTE_BUTTON_PRESSES=1309.8,1310.5,1311.1  start of the last presses
 //   MIRTE_BUTTON_TIME=2                    the limits from the robot config,
 //   MIRTE_LOW_TIME=20                      for the script that decides
 //   MIRTE_SHUTDOWN_PERCENTAGE=5
@@ -22,13 +23,15 @@
 // second, and right away when the button is pressed or released.
 //
 // mirte_power_check.sh (mirte-install-scripts) reads the file and decides
-// whether the robot has to shut down (button held, battery low, no data).
+// whether the robot has to shut down (button held, battery low, no data), and
+// runs the button script when the button is pressed 3 times quickly.
 //
 // At a shutdown (not a reboot) the power watcher also starts the countdown of
 // the shutdown relay on the MCU: the MCU switches the power off once the
 // computer is down.
 #include <atomic>
 #include <condition_variable>
+#include <deque>
 #include <iostream> // before Shutdown_relay.hpp, which uses std::cerr
 #include <memory>
 #include <mutex>
@@ -106,6 +109,7 @@ private:
   std::condition_variable wake;
   std::optional<double> measured_at;    // seconds since boot
   std::optional<double> pressed_since;  // seconds since boot
+  std::deque<double> presses;           // start of the last presses
   bool button_released_once = false;   // see button_changed
   bool changed = false;                 // write the file right away
   bool stopping = false;

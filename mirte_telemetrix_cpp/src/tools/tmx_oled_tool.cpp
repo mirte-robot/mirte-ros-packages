@@ -15,6 +15,7 @@
 #include <optional>
 #include <mirte_telemetrix_cpp/last_words.hpp>
 #include <mirte_telemetrix_cpp/mcu_port.hpp>
+#include <mirte_telemetrix_cpp/oled_message.hpp>
 #include <tmx_cpp/modules/SSD1306_oled.hpp>
 #include <tmx_cpp/port_handover.hpp>
 #include <tmx_cpp/tmx.hpp>
@@ -292,12 +293,17 @@ int run_daemon(const std::string &fixed_port, bool flip,
     }
   }).detach();
 
+  // Your own message on the OLED (see oled_message.hpp)
+  mirte_oled_message::Watcher message_watcher;
   // sleep, but wake up early when a signal arrives
-  // (and when showing status: when the robot starts shutting down)
-  auto wait = [&](std::chrono::milliseconds time, bool wake_on_shutdown = false) {
+  // (and when showing status: when the robot starts shutting down, and when
+  // your own message changes)
+  auto wait = [&](std::chrono::milliseconds time, bool wake_on_shutdown = false,
+                  bool wake_on_message = false) {
     auto end = std::chrono::steady_clock::now() + time;
     while (!stop_requested && !handover_requested &&
            !(wake_on_shutdown && mirte_last_words::shutting_down()) &&
+           !(wake_on_message && message_watcher.changed()) &&
            std::chrono::steady_clock::now() < end) {
       std::this_thread::sleep_for(std::chrono::milliseconds(50));
     }
@@ -378,7 +384,7 @@ int run_daemon(const std::string &fixed_port, bool flip,
     bool shutdown_handled = false;   // looked for the last words once
     bool showing_last_words = false; // and found some: show nothing else
     while (!stop_requested && !handover_requested && !connection_lost) {
-      wait(interval, !shutdown_handled);
+      wait(interval, !shutdown_handled, true);
       if (stop_requested || handover_requested || connection_lost) {
         break;
       }

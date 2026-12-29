@@ -39,6 +39,10 @@ std::string seconds_text(std::optional<double> seconds) {
 
 const uint8_t NO_PIN = 0xFF;
 
+// The number of presses in MIRTE_BUTTON_PRESSES: mirte_power_check.sh runs the
+// button script when the button is pressed 3 times quickly.
+const size_t PRESSES_KEPT = 3;
+
 } // namespace
 
 PowerSettings settings_from_config(const INA226Data &data) {
@@ -150,6 +154,11 @@ void PowerWatcher::button_changed(uint8_t, uint8_t value) {
       this->pressed_since.reset();
     } else if (this->button_released_once && !this->pressed_since) {
       this->pressed_since = uptime();
+      // Keep the last presses, for "pressed 3 times" (mirte_power_check.sh)
+      this->presses.push_back(*this->pressed_since);
+      while (this->presses.size() > PRESSES_KEPT) {
+        this->presses.pop_front();
+      }
     }
     this->changed = true;
   }
@@ -201,10 +210,14 @@ void PowerWatcher::arm_relay_at_poweroff() {
 
 void PowerWatcher::write_file() {
   std::optional<double> measured_at, pressed_since;
+  std::string presses;
   {
     std::lock_guard<std::mutex> lock(this->mutex);
     measured_at = this->measured_at;
     pressed_since = this->pressed_since;
+    for (double press : this->presses) {
+      presses += (presses.empty() ? "" : ",") + seconds_text(press);
+    }
   }
   std::ostringstream text;
   text << "POWER_SUPPLY_NAME=" << this->settings.name << "\n";
@@ -216,6 +229,7 @@ void PowerWatcher::write_file() {
   }
   text << "MIRTE_UPDATED=" << seconds_text(measured_at) << "\n"
        << "MIRTE_BUTTON_PRESSED_SINCE=" << seconds_text(pressed_since) << "\n"
+       << "MIRTE_BUTTON_PRESSES=" << presses << "\n"
        << "MIRTE_BUTTON_TIME=" << this->settings.button_time << "\n"
        << "MIRTE_LOW_TIME=" << this->settings.low_time << "\n"
        << "MIRTE_SHUTDOWN_PERCENTAGE=" << this->settings.shutdown_percentage
