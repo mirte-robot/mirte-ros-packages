@@ -107,6 +107,10 @@ class MirteMasterArm(Node):
         self.prev_close_button = 0
         self.prev_toggle_button = 0
         self.gripper_goal_active = False
+        self.gripper_goal = None  # the last position that was sent
+        # Where the gripper stopped when something blocked it while closing
+        # (eg. an object it holds), None = not blocked.
+        self.gripper_blocked_at = None
 
         # Current arm angles (the filtered targets), in the order of self.joints.
         # Taken from /joint_states when the controller is switched on, so the
@@ -300,6 +304,7 @@ class MirteMasterArm(Node):
         goal_msg.command.position = position
         goal_msg.command.max_effort = 10.0
 
+        self.gripper_goal = position
         self.gripper_action_client.wait_for_server()
         self.get_logger().info(f"Sending gripper command: {position}")
         return self.gripper_action_client.send_goal_async(goal_msg)
@@ -334,7 +339,13 @@ class MirteMasterArm(Node):
             # the measured position, so it is also right after a MoveIt move.
             halfway = (self.gripper_open + self.gripper_close) / 2
             position = self.measured.get(self.gripper_joint, self.gripper_close)
-            if position > halfway:
+            # Something wide between the fingers keeps the gripper more than
+            # halfway open: then it is closed as far as it can, so open it.
+            blocked = (
+                self.gripper_blocked_at is not None
+                and abs(position - self.gripper_blocked_at) < 0.05
+            )
+            if position > halfway and not blocked:
                 close_pressed = True
             else:
                 open_pressed = True
@@ -362,6 +373,11 @@ class MirteMasterArm(Node):
     def get_result_callback(self, future):
         result = future.result().result
         self.get_logger().info(f"Gripper result: {result}")
+        blocked = result.stalled and not result.reached_goal
+        if self.gripper_goal == self.gripper_close and blocked:
+            self.gripper_blocked_at = result.position
+        else:
+            self.gripper_blocked_at = None
         self.gripper_goal_active = False
 
 
