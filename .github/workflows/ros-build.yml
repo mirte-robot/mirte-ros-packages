@@ -78,6 +78,9 @@ jobs:
 
               # always skip generate_parameter_library example packages
               skip_packages+=" generate_parameter_library_example cmake_generate_parameter_module_example generate_parameter_library_example_external generate_parameter_module_example"
+              # The image compiles orbbec_camera itself (sources.repos). As a deb it fails on
+              # arm64: it contains libraries that need NVIDIA CUDA (dpkg-shlibdeps).
+              skip_packages+=" orbbec_camera"
               # export the skip_packages array as a string for the next step
               echo "SKIP_PACKAGES=\"${skip_packages}\"" >> $GITHUB_OUTPUT
               echo "SKIP_PACKAGES=${skip_packages}" >> $GITHUB_ENV
