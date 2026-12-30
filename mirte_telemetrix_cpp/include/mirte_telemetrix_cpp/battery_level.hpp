@@ -1,5 +1,6 @@
 #pragma once
-// The battery level that is shown to the user (OLED, terminal, ROS topic).
+// The battery level: the one percentage that is used everywhere (OLED, terminal,
+// ROS topic, and the low battery warning and shutdown of mirte_power_check.sh).
 //
 // The voltage of a battery drops while the motors run and recovers after they
 // stop, so the percentage of the voltage right now goes up and down. The
@@ -10,8 +11,6 @@
 //   2. it only goes down. Only in the first 2 minutes it can still go up, as
 //      the first measurements can be too low (ROS starts, more power is used).
 // It starts again when the robot (re)boots, e.g. after charging.
-//
-// The automatic shutdown does not use this level, but the measurement itself.
 #include <algorithm>
 #include <optional>
 
